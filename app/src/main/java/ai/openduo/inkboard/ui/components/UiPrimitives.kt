@@ -239,6 +239,7 @@ internal fun PaperFrame(
                 .fillMaxSize()
                 .padding(
                     start = if (wide) WidePagePadding else CompactPagePadding,
+                    top = 8.dp,
                     end = if (wide) WidePagePadding else CompactPagePadding,
                     bottom = bottomPadding ?: (if (wide) 32.dp else 22.dp)
                 )
