@@ -42,7 +42,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val homeSlotsFlow = MutableStateFlow(app.homeSlots.value)
     private val homeSlotCountFlow = MutableStateFlow(app.homeSlotCount.value)
     private val mottoFlow = MutableStateFlow(app.motto.value)
-    private val statusFlow = MutableStateFlow(StatusSnapshot())
+    private val orientationFlow = MutableStateFlow(OrientationMode.PORTRAIT)
     private val iconPickerFlow = MutableStateFlow(IconPickerState())
     private val senderFlow = MutableStateFlow(SenderSnapshot())
     private val appsRefreshMutex = Mutex()
@@ -51,23 +51,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var iconLoadGeneration = 0
     private var senderRequestGeneration = 0
 
-    private data class StatusSnapshot(
-        val orientation: OrientationMode = OrientationMode.LANDSCAPE,
-    )
-
     private val baseUiStateFlow = combine(
         combine(homeSlotsFlow, homeSlotCountFlow, appsFlow, mottoFlow) { slots, slotCount, apps, motto ->
             HomeBundle(slots, slotCount, apps, motto)
         },
-        statusFlow,
+        orientationFlow,
         iconPickerFlow,
-    ) { home, status, iconPicker ->
+        app.hiddenPackages
+    ) { home, orientation, iconPicker, hidden ->
+        val (hiddenApps, visibleApps) = home.apps.partition { it.packageName in hidden }
         LauncherUiState(
-            slots = home.slots,
+            slots = home.slots.map { it?.takeUnless { app -> app.packageName in hidden } },
             homeSlotCount = home.slotCount,
-            allApps = home.apps,
+            allApps = visibleApps,
+            hiddenApps = hiddenApps.distinctBy { it.packageName },
             motto = home.motto,
-            orientation = status.orientation,
+            orientation = orientation,
             iconPicker = iconPicker,
             ready = home.slots.any { it != null } || home.apps.isNotEmpty() || app.homeReady.value
         )
@@ -89,7 +88,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = LauncherUiState(
-            slots = app.homeSlots.value,
+            slots = app.homeSlots.value.map { it?.takeUnless { item -> item.packageName in app.hiddenPackages.value } },
             homeSlotCount = app.homeSlotCount.value,
             motto = app.motto.value,
             ready = app.homeReady.value
@@ -120,7 +119,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
         }
         refreshApps()
-        refreshStatus()
     }
 
     /**
@@ -221,6 +219,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun sameAppIdentity(a: AppInfo, b: AppInfo): Boolean =
         a.key == b.key &&
             a.label == b.label &&
+            a.canUninstall == b.canUninstall &&
             a.builtInShortcut == b.builtInShortcut &&
             a.customIconPath == b.customIconPath
 
@@ -292,14 +291,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         publishHomeIfChanged(padded, motto, slotCount)
     }
 
-    fun refreshStatus() {
-        val ctx = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            statusFlow.value = StatusSnapshot(
-                orientation = SystemControls.getOrientationMode(ctx),
-            )
-        }
+    fun onDisplayRotationChanged(rotation: Int) {
+        orientationFlow.value = SystemControls.orientationForRotation(rotation)
     }
+
+    fun setAppHidden(appInfo: AppInfo, hidden: Boolean) {
+        if (appInfo.builtInShortcut != null) return
+        viewModelScope.launch { prefs.setHidden(appInfo.packageName, hidden) }
+    }
+
+    fun requestUninstall(appInfo: AppInfo) = appRepo.requestUninstall(appInfo)
 
     fun launchApp(appInfo: AppInfo) {
         val ctx = getApplication<Application>()
@@ -449,7 +450,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setOrientation(mode: OrientationMode) {
         val ctx = getApplication<Application>()
         SystemControls.setOrientationMode(ctx, mode)
-        refreshStatus()
     }
 
     fun openSystemSettings() = SystemControls.openSystemSettings(getApplication())

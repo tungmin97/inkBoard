@@ -42,6 +42,7 @@ internal fun ControlPage(
     actions: LauncherActions,
     onOpenMotto: () -> Unit,
     onOpenApps: () -> Unit,
+    onOpenHidden: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -110,6 +111,13 @@ internal fun ControlPage(
                             .weight(1f)
                             .fillMaxHeight()
                     ) {
+                        if (state.hiddenApps.isNotEmpty()) {
+                            ControlActionTile(
+                                title = "Hidden apps", detail = "Tap to unhide · ${state.hiddenApps.size}",
+                                onClick = onOpenHidden, modifier = Modifier.weight(1f).fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
                         ControlActionTile(
                             title = "Settings",
                             detail = "Android",
@@ -174,6 +182,13 @@ internal fun ControlPage(
                                 .weight(1f),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (state.hiddenApps.isNotEmpty()) {
+                                ControlActionTile(
+                                    title = "Hidden apps", detail = "Tap to unhide · ${state.hiddenApps.size}",
+                                    onClick = onOpenHidden, modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                                Spacer(Modifier.width(6.dp))
+                            }
                             ControlActionTile(
                                 title = "Settings",
                                 detail = "Android",

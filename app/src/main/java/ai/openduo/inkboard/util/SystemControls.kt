@@ -31,18 +31,11 @@ object SystemControls {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    fun getOrientationMode(context: Context): OrientationMode {
-        return try {
-            when (Settings.System.getInt(context.contentResolver, Settings.System.USER_ROTATION, 1)) {
-                Surface.ROTATION_0 -> OrientationMode.PORTRAIT
-                Surface.ROTATION_90 -> OrientationMode.LANDSCAPE
-                Surface.ROTATION_180 -> OrientationMode.PORTRAIT_REVERSE
-                Surface.ROTATION_270 -> OrientationMode.LANDSCAPE_REVERSE
-                else -> OrientationMode.LANDSCAPE
-            }
-        } catch (_: Exception) {
-            OrientationMode.LANDSCAPE
-        }
+    fun orientationForRotation(rotation: Int): OrientationMode = when (rotation) {
+        Surface.ROTATION_90 -> OrientationMode.LANDSCAPE
+        Surface.ROTATION_180 -> OrientationMode.PORTRAIT_REVERSE
+        Surface.ROTATION_270 -> OrientationMode.LANDSCAPE_REVERSE
+        else -> OrientationMode.PORTRAIT
     }
 
     fun setOrientationMode(context: Context, mode: OrientationMode): Boolean {

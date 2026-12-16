@@ -35,9 +35,9 @@ InkBoard focuses on those tasks with high-contrast black and white, ripple-free 
 
 | Feature | Description |
 |------|------|
-| Home | Motto, large clock and date, memory and load, shortcut grid (**4 / 8 / 12 / 16 / 24**, default 8) |
-| APPS | Launch apps from the full list in a 4 × 5 grid with manual paging |
-| MENU | Rotation, motto, shortcut slots, home density and system settings |
+| Home | Motto, large clock and date, memory, CPU and battery percentage, shortcut grid (**4 / 8 / 12 / 16 / 24**, default 8). InkBoard hides the top status bar while visible. |
+| APPS | Launch apps from a 4 × 5 grid with manual paging. Long-press an app to hide it or request uninstall for a user-installed app. Android asks for confirmation. |
+| MENU | Rotation, motto, shortcut slots, home density and system settings. **Hidden apps** appears when needed. Tap an app there to restore it and any pins you haven't replaced. |
 | SENDER | Upload files or folders from a browser on the same network. Going back stops the temporary server. |
 | Built-in tools | Clear background apps and lock the screen. Both actions can be pinned to Home. |
 

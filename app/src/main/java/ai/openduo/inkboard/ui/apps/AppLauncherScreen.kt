@@ -12,6 +12,7 @@ import ai.openduo.inkboard.ui.theme.InkBlack
 import ai.openduo.inkboard.ui.theme.InkDark
 import ai.openduo.inkboard.ui.theme.InkPaper
 import ai.openduo.inkboard.data.AppInfo
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -47,23 +52,49 @@ internal fun AppLauncherPage(
     apps: List<AppInfo>,
     page: Int,
     onPageChange: (Int) -> Unit,
-    onLaunch: (AppInfo) -> Unit,
+    onSelect: (AppInfo) -> Unit,
+    onHide: ((AppInfo) -> Unit)?,
+    onUninstall: ((AppInfo) -> Unit)?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = apps.firstOrNull { it.key == selectedKey }
+    val close = { selectedKey = null }
+    BackHandler(enabled = selected != null, onBack = close)
     PaperFrame(modifier, bottomPadding = 16.dp) { wide ->
         val pageCount = maxOf(1, (apps.size + AppsPageSize - 1) / AppsPageSize)
         val activePage = page.coerceIn(0, pageCount - 1)
         val pageApps = apps.drop(activePage * AppsPageSize).take(AppsPageSize)
 
         PageHeader(
-            title = "APPS.",
-            meta = "${apps.size}",
+            title = if (onHide == null) "HIDDEN." else "APPS.",
+            meta = if (onHide == null) "TAP TO UNHIDE" else "${apps.size}",
             actionLabel = null,
-            onBack = onBack,
+            onBack = if (selected == null) onBack else close,
             onAction = null
         )
         Spacer(Modifier.height(if (wide) 16.dp else 12.dp))
+        if (selected != null && onHide != null) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                AppGlyph(app = selected, size = 56.dp)
+                Text(selected.label, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                Text(selected.packageName, fontSize = 13.sp)
+                Spacer(Modifier.height(20.dp))
+                AppAction("Hide from InkBoard") {
+                    close()
+                    onHide(selected)
+                }
+                if (selected.canUninstall && onUninstall != null) {
+                    AppAction("Uninstall") {
+                        close()
+                        onUninstall(selected)
+                    }
+                }
+                AppAction("Cancel", close)
+            }
+            return@PaperFrame
+        }
 
         Column(
             modifier = Modifier
@@ -94,7 +125,10 @@ internal fun AppLauncherPage(
                             } else {
                                 LauncherAppCell(
                                     app = app,
-                                    onLaunch = { onLaunch(app) },
+                                    onLaunch = { onSelect(app) },
+                                    onLongClick = if (onHide != null && app.builtInShortcut == null) {
+                                        { selectedKey = app.key }
+                                    } else null,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
@@ -116,16 +150,26 @@ internal fun AppLauncherPage(
 }
 
 @Composable
+private fun AppAction(label: String, onClick: () -> Unit) {
+    Text(
+        label, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        modifier = Modifier.padding(vertical = 4.dp).fillMaxWidth().border(1.dp, InkBlack)
+            .inkClickable(onClick = onClick).padding(16.dp)
+    )
+}
+
+@Composable
 private fun LauncherAppCell(
     app: AppInfo,
     onLaunch: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(
         modifier = modifier
             .background(InkPaper)
             .border(1.dp, InkBlack)
-            .inkClickable(onClick = onLaunch)
+            .inkClickable(onClick = onLaunch, onLongClick = onLongClick)
             .padding(6.dp),
         contentAlignment = Alignment.Center
     ) {

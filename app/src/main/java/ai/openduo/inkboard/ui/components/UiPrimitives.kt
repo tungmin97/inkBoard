@@ -239,7 +239,6 @@ internal fun PaperFrame(
                 .fillMaxSize()
                 .padding(
                     start = if (wide) WidePagePadding else CompactPagePadding,
-                    top = if (wide) 32.dp else 22.dp,
                     end = if (wide) WidePagePadding else CompactPagePadding,
                     bottom = bottomPadding ?: (if (wide) 32.dp else 22.dp)
                 )
@@ -454,14 +453,15 @@ internal fun PageNavigation(
     page: Int,
     pageCount: Int,
     onPrevious: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    height: Dp = 72.dp
 ) {
     val canGoPrevious = page > 0
     val canGoNext = page < pageCount - 1
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(height)
             .background(InkPaper)
             .border(1.5.dp, InkBlack)
             .padding(horizontal = 16.dp),

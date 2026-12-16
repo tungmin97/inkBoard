@@ -212,7 +212,8 @@ private fun ShortcutPanel(
                 page = activeSlotPage,
                 pageCount = slotPageCount,
                 onPrevious = { slotPage = (activeSlotPage - 1).coerceAtLeast(0) },
-                onNext = { slotPage = (activeSlotPage + 1).coerceAtMost(slotPageCount - 1) }
+                onNext = { slotPage = (activeSlotPage + 1).coerceAtMost(slotPageCount - 1) },
+                height = 48.dp
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -345,7 +346,7 @@ private fun ShortcutSlotTile(
                 }
             }
             .inkClickable(onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -364,7 +365,8 @@ private fun ShortcutSlotTile(
                 Text(
                     text = "+",
                     color = foreground,
-                    fontSize = 28.sp,
+                    fontSize = 20.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Light
                 )
             }
@@ -395,7 +397,7 @@ private fun ShortcutActionBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(56.dp)
             .background(InkPaper)
             .border(1.5.dp, InkBlack)
             .padding(horizontal = 16.dp),
@@ -470,7 +472,7 @@ private fun DrawerAppTile(
                 .weight(1f)
                 .fillMaxHeight()
                 .inkClickable(onLaunch)
-                .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppGlyph(app = app, size = 58.dp)

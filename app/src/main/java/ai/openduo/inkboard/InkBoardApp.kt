@@ -33,6 +33,8 @@ class InkBoardApp : Application() {
     private val _homeSlotCount = MutableStateFlow(PreferencesRepository.DEFAULT_SLOT_COUNT)
     private val _motto = MutableStateFlow(PreferencesRepository.DEFAULT_MOTTO)
     private val _homeReady = MutableStateFlow(false)
+    private val _hiddenPackages = MutableStateFlow<Set<String>>(emptySet())
+    val hiddenPackages = _hiddenPackages.asStateFlow()
 
     val homeSlots: StateFlow<List<AppInfo?>> = _homeSlots.asStateFlow()
     val homeSlotCount: StateFlow<Int> = _homeSlotCount.asStateFlow()
@@ -44,7 +46,10 @@ class InkBoardApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Kick off before any activity collects UI state.
-        appScope.launch { bootstrapHomeSlots() }
+        appScope.launch {
+            bootstrapHomeSlots()
+            PreferencesRepository(this@InkBoardApp).hiddenPackages.collect { _hiddenPackages.value = it }
+        }
     }
 
     suspend fun awaitHomeBootstrap(): List<AppInfo?> {
@@ -61,6 +66,7 @@ class InkBoardApp : Application() {
             val elapsed = measureTimeMillis {
                 if (!_homeReady.value) {
                     val slotCount = prefs.homeSlotCount.first()
+                    _hiddenPackages.value = prefs.hiddenPackages.first()
                     val keys = prefs.slotKeys.first().take(slotCount)
                     val iconPaths = prefs.slotIconPaths.first().take(slotCount)
                     val motto = prefs.motto.first()

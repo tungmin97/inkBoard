@@ -2,6 +2,7 @@ package ai.openduo.inkboard.util
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.BatteryManager
 import android.os.Process
 import android.os.SystemClock
 import java.util.Locale
@@ -19,7 +20,8 @@ data class SystemMetrics(
     /** e.g. "3.5" */
     val memoryTotalGb: String,
     /** InkBoard process CPU usage over the last sampling interval. */
-    val processCpuPercent: String
+    val processCpuPercent: String,
+    val batteryPercent: Int?
 ) {
     val memorySummary: String
         get() = "$memoryUsedPercent%  ·  ${memoryUsedGb}/${memoryTotalGb}G"
@@ -31,7 +33,9 @@ fun readSystemMetrics(context: Context): SystemMetrics {
         memoryUsedPercent = memory.percent,
         memoryUsedGb = memory.usedGb,
         memoryTotalGb = memory.totalGb,
-        processCpuPercent = ProcessCpuSampler.readPercent()
+        processCpuPercent = ProcessCpuSampler.readPercent(),
+        batteryPercent = context.getSystemService(BatteryManager::class.java)
+            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
     )
 }
 

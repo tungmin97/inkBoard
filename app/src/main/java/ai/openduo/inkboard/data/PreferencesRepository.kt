@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -50,6 +51,7 @@ class PreferencesRepository(private val context: Context) {
         private val SLOT_SCHEMA = stringPreferencesKey("slot_schema")
         private val MOTTO = stringPreferencesKey("motto")
         private val HOME_SLOT_COUNT = intPreferencesKey("home_slot_count")
+        private val HIDDEN_PACKAGES = stringSetPreferencesKey("hidden_packages")
 
         fun slotKey(index: Int) = stringPreferencesKey("slot_$index")
         fun slotIconKey(index: Int) = stringPreferencesKey("slot_icon_$index")
@@ -59,6 +61,15 @@ class PreferencesRepository(private val context: Context) {
             if (raw == null) return DEFAULT_SLOT_COUNT
             return SLOT_COUNT_OPTIONS.minByOrNull { kotlin.math.abs(it - raw) }
                 ?: DEFAULT_SLOT_COUNT
+        }
+    }
+
+    val hiddenPackages = context.dataStore.data.map { it[HIDDEN_PACKAGES].orEmpty() }
+
+    suspend fun setHidden(packageName: String, hidden: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[HIDDEN_PACKAGES].orEmpty()
+            prefs[HIDDEN_PACKAGES] = if (hidden) current + packageName else current - packageName
         }
     }
 

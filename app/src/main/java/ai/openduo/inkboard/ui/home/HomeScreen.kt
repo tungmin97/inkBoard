@@ -274,8 +274,10 @@ private fun HeroTimePanel(
     val minutes = time.substringAfter(":")
     val timeSize = timeSizeSp.sp
     val weekdayShort = dateParts.weekday.take(3)
-    val dateLine = "$weekdayShort · ${dateParts.dayOfMonth} ${dateParts.monthYear.substringBefore(' ')}"
-    val statsLine = "MEM ${metrics.memoryUsedPercent}%  ·  CPU ${metrics.processCpuPercent}"
+    val battery = metrics.batteryPercent?.let { " · BAT $it%" }.orEmpty()
+    val dateLine = "$weekdayShort · ${dateParts.dayOfMonth} ${dateParts.monthYear.substringBefore(' ')}" +
+        if (showStats) "" else battery
+    val statsLine = "MEM ${metrics.memoryUsedPercent}% · CPU ${metrics.processCpuPercent}$battery"
     val align = if (centered) Alignment.CenterHorizontally else Alignment.End
     val textAlign = if (centered) TextAlign.Center else TextAlign.End
 

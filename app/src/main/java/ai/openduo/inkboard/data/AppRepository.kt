@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.net.Uri
+import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -76,7 +78,8 @@ class AppRepository(private val context: Context) {
                     label = label,
                     packageName = pkg,
                     activityName = ri.activityInfo.name,
-                    icon = ri.loadIcon(pm)
+                    icon = ri.loadIcon(pm),
+                    canUninstall = ri.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0
                 )
             }
             .sortedWith(
@@ -135,6 +138,15 @@ class AppRepository(private val context: Context) {
             app.packageName != "com.onyx" &&
             !app.packageName.startsWith("com.onyx.") &&
             !app.packageName.startsWith("com.google.android.inputmethod")
+    }
+
+    fun requestUninstall(app: AppInfo) {
+        if (!app.canUninstall || app.builtInShortcut != null || app.packageName == context.packageName) return
+        val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }.onFailure {
+            Toast.makeText(context, "Cannot open Android’s uninstaller", Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun launchApp(app: AppInfo): Boolean {

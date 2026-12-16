@@ -8,6 +8,8 @@ import ai.openduo.inkboard.util.OrientationMode
 /** User intents shared by the root compositor and feature pages. */
 class LauncherActions(
     val onLaunch: (AppInfo) -> Unit,
+    val onSetAppHidden: (AppInfo, Boolean) -> Unit,
+    val onUninstall: (AppInfo) -> Unit,
     val onAssignSlot: (Int, AppInfo) -> Unit,
     val onClearSlot: (Int) -> Unit,
     val onSetMotto: (String) -> Unit,

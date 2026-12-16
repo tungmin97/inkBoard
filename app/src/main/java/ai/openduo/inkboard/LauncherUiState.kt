@@ -20,8 +20,9 @@ data class LauncherUiState(
     /** Active density: 8 / 12 / 16 / 24. Default 8. */
     val homeSlotCount: Int = PreferencesRepository.DEFAULT_SLOT_COUNT,
     val allApps: List<AppInfo> = emptyList(),
+    val hiddenApps: List<AppInfo> = emptyList(),
     val motto: String = PreferencesRepository.DEFAULT_MOTTO,
-    val orientation: OrientationMode = OrientationMode.LANDSCAPE,
+    val orientation: OrientationMode = OrientationMode.PORTRAIT,
     val iconGroups: List<KoboyoIconGroup> = KoboyoIconRepository.GROUPS,
     val iconCategories: List<KoboyoIconCategory> = KoboyoIconRepository.CATEGORIES,
     val iconPicker: IconPickerState = IconPickerState(),

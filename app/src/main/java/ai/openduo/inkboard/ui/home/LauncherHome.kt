@@ -36,6 +36,8 @@ fun LauncherHome(
     var appLauncher by rememberSaveable { mutableStateOf(false) }
     var shortcutEditor by rememberSaveable { mutableStateOf(false) }
     var controls by rememberSaveable { mutableStateOf(false) }
+    var hiddenApps by rememberSaveable { mutableStateOf(false) }
+    var hiddenPage by rememberSaveable { mutableIntStateOf(0) }
     var sender by rememberSaveable { mutableStateOf(false) }
     var mottoEditor by rememberSaveable { mutableStateOf(false) }
     var iconPicker by rememberSaveable { mutableStateOf(false) }
@@ -63,6 +65,10 @@ fun LauncherHome(
         if (sender) actions.onStartSender()
     }
 
+    LaunchedEffect(state.hiddenApps.isEmpty(), state.ready) {
+        if (state.ready && state.allApps.isNotEmpty() && state.hiddenApps.isEmpty()) hiddenApps = false
+    }
+
     LaunchedEffect(Unit) {
         while (isActive) {
             currentTime = formatCurrentTime()
@@ -84,6 +90,7 @@ fun LauncherHome(
             mottoEditor -> mottoEditor = false
             shortcutEditor -> shortcutEditor = false
             appLauncher -> appLauncher = false
+            hiddenApps -> hiddenApps = false
             controls -> controls = false
         }
     }
@@ -141,11 +148,24 @@ fun LauncherHome(
             modifier = modifier
         )
 
+        hiddenApps -> AppLauncherPage(
+            apps = state.hiddenApps,
+            page = hiddenPage,
+            onPageChange = { hiddenPage = it },
+            onSelect = { actions.onSetAppHidden(it, false) },
+            onHide = null,
+            onUninstall = null,
+            onBack = { hiddenApps = false },
+            modifier = modifier
+        )
+
         appLauncher -> AppLauncherPage(
             apps = state.allApps,
             page = launcherPage,
             onPageChange = { launcherPage = it },
-            onLaunch = { app ->
+            onHide = { actions.onSetAppHidden(it, true) },
+            onUninstall = actions.onUninstall,
+            onSelect = { app ->
                 appLauncher = false
                 actions.onLaunch(app)
             },
@@ -180,6 +200,7 @@ fun LauncherHome(
             actions = actions,
             onOpenMotto = { mottoEditor = true },
             onOpenApps = { openShortcutEditor(0) },
+            onOpenHidden = { hiddenPage = 0; hiddenApps = true },
             onBack = { controls = false },
             modifier = modifier
         )

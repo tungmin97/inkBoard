@@ -13,7 +13,8 @@ data class AppInfo(
     val activityName: String,
     val icon: Drawable?,
     val customIconPath: String? = null,
-    val builtInShortcut: BuiltInShortcut? = null
+    val builtInShortcut: BuiltInShortcut? = null,
+    val canUninstall: Boolean = false
 ) {
     val key: String get() = "$packageName/$activityName"
 }
