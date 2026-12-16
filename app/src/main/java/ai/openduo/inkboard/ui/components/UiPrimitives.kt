@@ -57,9 +57,6 @@ import ai.openduo.inkboard.LauncherUiState
 import ai.openduo.inkboard.SenderSnapshot
 import ai.openduo.inkboard.data.AppInfo
 import ai.openduo.inkboard.data.BuiltInShortcut
-import ai.openduo.inkboard.data.EpdDpiPreset
-import ai.openduo.inkboard.data.EpdProfile
-import ai.openduo.inkboard.data.EpdRefreshPreset
 import ai.openduo.inkboard.data.KoboyoIcon
 import ai.openduo.inkboard.data.KoboyoIconCategory
 import ai.openduo.inkboard.data.KoboyoIconGroup
@@ -256,7 +253,6 @@ internal fun PaperFrame(
 internal fun EditorialHeader(
     section: String,
     onEdit: () -> Unit,
-    onEpd: (() -> Unit)?,
     onSender: () -> Unit,
     onMenu: () -> Unit
 ) {
@@ -289,10 +285,6 @@ internal fun EditorialHeader(
             )
         }
         Spacer(Modifier.weight(1f))
-        if (onEpd != null) {
-            HeaderLink(text = "EPD", onClick = onEpd)
-            Spacer(Modifier.width(16.dp))
-        }
         HeaderLink(text = "SENDER", onClick = onSender)
         Spacer(Modifier.width(16.dp))
         HeaderLink(text = "APPS", onClick = onEdit)
@@ -475,7 +467,7 @@ internal fun PageNavigation(
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PagerAction(text = "上一页", enabled = canGoPrevious, onClick = onPrevious)
+        PagerAction(text = "Prev", enabled = canGoPrevious, onClick = onPrevious)
         Spacer(Modifier.weight(1f))
         Text(
             text = "${page + 1} / $pageCount",
@@ -485,7 +477,7 @@ internal fun PageNavigation(
             letterSpacing = 1.5.sp
         )
         Spacer(Modifier.weight(1f))
-        PagerAction(text = "下一页", enabled = canGoNext, onClick = onNext)
+        PagerAction(text = "Next", enabled = canGoNext, onClick = onNext)
     }
 }
 
@@ -522,7 +514,6 @@ internal fun AppGlyph(
 
     val svgPath = when (app.builtInShortcut ?: return) {
         BuiltInShortcut.CLEAR_BACKGROUND -> "koboyo/svg/trash.svg"
-        BuiltInShortcut.FULL_REFRESH -> "koboyo/svg/refresh-circular-arrow.svg"
         BuiltInShortcut.LOCK_SCREEN -> "koboyo/svg/lock-closed.svg"
     }
     MonochromeIcon(

@@ -71,9 +71,6 @@ import ai.openduo.inkboard.LauncherUiState
 import ai.openduo.inkboard.SenderSnapshot
 import ai.openduo.inkboard.data.AppInfo
 import ai.openduo.inkboard.data.BuiltInShortcut
-import ai.openduo.inkboard.data.EpdDpiPreset
-import ai.openduo.inkboard.data.EpdProfile
-import ai.openduo.inkboard.data.EpdRefreshPreset
 import ai.openduo.inkboard.data.KoboyoIcon
 import ai.openduo.inkboard.data.KoboyoIconCategory
 import ai.openduo.inkboard.data.KoboyoIconGroup
@@ -134,7 +131,7 @@ internal fun IconPicker(
     PaperFrame(modifier, bottomPadding = 16.dp) { wide ->
         PageHeader(
             title = "ICON.",
-            meta = "SLOT 0${slot + 1}",
+            meta = "SLOT ${slot + 1}",
             actionLabel = null,
             onBack = onBack,
             onAction = null
@@ -389,7 +386,7 @@ private fun IconResultsPane(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (picker.query.isNotBlank()) "搜索 · ${picker.query}" else picker.category.key.uppercase(Locale.ROOT),
+                    text = if (picker.query.isNotBlank()) "Search · ${picker.query}" else picker.category.key.uppercase(Locale.ROOT),
                     color = InkBlack,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
@@ -408,7 +405,7 @@ private fun IconResultsPane(
             ) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "按文件名搜索",
+                        text = "Search by filename",
                         color = InkDark,
                         fontSize = 14.sp
                     )
@@ -463,7 +460,7 @@ private fun IconResultsPane(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = picker.error ?: if (picker.loading) "正在载入图标" else "此分类没有图标",
+                        text = picker.error ?: if (picker.loading) "Loading icons" else "No icons in this category",
                         color = InkBlack,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
@@ -521,7 +518,7 @@ private fun IconLoadingNotice(page: Int, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "正在载入第 ${page + 1} 页",
+            text = "Loading page ${page + 1}",
             color = InkBlack,
             fontSize = 14.sp,
             fontWeight = FontWeight.Black,

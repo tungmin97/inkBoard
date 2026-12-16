@@ -39,7 +39,6 @@ import ai.openduo.inkboard.LauncherUiState
 import ai.openduo.inkboard.data.AppInfo
 import ai.openduo.inkboard.ui.components.HomeDateParts
 import ai.openduo.inkboard.ui.components.inkClickable
-import ai.openduo.inkboard.ui.epd.EpdEntryPoints
 import ai.openduo.inkboard.ui.theme.InkBlack
 import ai.openduo.inkboard.ui.theme.InkMid
 import ai.openduo.inkboard.ui.theme.InkSoft
@@ -51,7 +50,6 @@ import kotlin.math.roundToInt
 internal fun HomeSurface(
     state: LauncherUiState,
     actions: LauncherActions,
-    epd: EpdEntryPoints,
     time: String,
     dateParts: HomeDateParts,
     metrics: SystemMetrics,
@@ -71,7 +69,6 @@ internal fun HomeSurface(
         EditorialHeader(
             section = "HOME",
             onEdit = onOpenApps,
-            onEpd = epd.open,
             onSender = onOpenSender,
             onMenu = onOpenControls
         )

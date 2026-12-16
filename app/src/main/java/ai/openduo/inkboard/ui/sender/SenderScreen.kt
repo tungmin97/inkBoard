@@ -142,7 +142,7 @@ private fun SenderInstructionsLandscape(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "把文件送到\n平板。",
+                text = "Send files",
                 color = InkBlack,
                 fontSize = 42.sp,
                 lineHeight = 46.sp,
@@ -153,7 +153,7 @@ private fun SenderInstructionsLandscape(modifier: Modifier = Modifier) {
             Hairline(thick = true)
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "电脑与平板连接同一网络，\n在电脑浏览器打开右侧地址。",
+                text = "On the same network, open this URL\nin a browser.",
                 color = InkBlack,
                 fontSize = 17.sp,
                 lineHeight = 25.sp,
@@ -161,7 +161,7 @@ private fun SenderInstructionsLandscape(modifier: Modifier = Modifier) {
             )
         }
         Text(
-            text = "网页可以选择文件夹，目录结构会保留。\n文件保存到 Download / InkBoard 等目录；返回后服务关闭。",
+            text = "Folder structure is preserved. Default folder is Download/InkBoard.\nGo back to stop sharing.",
             color = InkDark,
             fontSize = 14.sp,
             lineHeight = 21.sp,
@@ -193,7 +193,7 @@ private fun SenderConnectLandscape(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = if (snapshot.url != null) "扫码或打开地址" else "正在准备连接",
+                text = if (snapshot.url != null) "Scan or open URL" else "Connecting",
                 color = InkBlack,
                 fontSize = 24.sp,
                 lineHeight = 28.sp,
@@ -233,7 +233,7 @@ private fun SenderConnectLandscape(
                 )
             } else {
                 Text(
-                    text = if (snapshot.loading) "准备二维码…" else "暂无地址",
+                    text = if (snapshot.loading) "Preparing QR…" else "No URL",
                     color = InkDark,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
@@ -244,7 +244,7 @@ private fun SenderConnectLandscape(
         if (!snapshot.running && !snapshot.loading) {
             ControlActionTile(
                 title = "RETRY",
-                detail = "重新启动临时服务",
+                detail = "Restart server",
                 onClick = onRetry,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -281,7 +281,7 @@ private fun SenderInstructionsPortrait(modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(d(10f)))
                 Text(
-                    text = "把文件送到平板。",
+                    text = "Send files",
                     color = InkBlack,
                     fontSize = s(34f),
                     lineHeight = s(38f),
@@ -294,7 +294,7 @@ private fun SenderInstructionsPortrait(modifier: Modifier = Modifier) {
                 Hairline(thick = true)
                 Spacer(Modifier.height(d(12f)))
                 Text(
-                    text = "电脑与平板同一网络。\n浏览器打开下方地址，或扫码。",
+                    text = "On the same network, scan the code\nor open the URL in a browser.",
                     color = InkBlack,
                     fontSize = s(18f),
                     lineHeight = s(26f),
@@ -302,7 +302,7 @@ private fun SenderInstructionsPortrait(modifier: Modifier = Modifier) {
                 )
             }
             Text(
-                text = "支持选文件夹 · 默认 Download / InkBoard\n返回本页后服务关闭",
+                text = "Folders supported · Download/InkBoard\nGo back to stop sharing",
                 color = InkDark,
                 fontSize = s(15f),
                 lineHeight = s(22f),
@@ -344,7 +344,7 @@ private fun SenderConnectPortrait(
                 )
                 Spacer(Modifier.height(d(8f)))
                 Text(
-                    text = if (snapshot.url != null) "扫码或打开地址" else "正在准备连接",
+                    text = if (snapshot.url != null) "Scan or open URL" else "Connecting",
                     color = InkBlack,
                     fontSize = s(28f),
                     lineHeight = s(32f),
@@ -390,7 +390,7 @@ private fun SenderConnectPortrait(
                     )
                 } else {
                     Text(
-                        text = if (snapshot.loading) "准备二维码…" else "暂无地址",
+                        text = if (snapshot.loading) "Preparing QR…" else "No URL",
                         color = InkDark,
                         fontSize = s(16f),
                         fontWeight = FontWeight.Bold
@@ -401,7 +401,7 @@ private fun SenderConnectPortrait(
             if (showRetry) {
                 ControlActionTile(
                     title = "RETRY",
-                    detail = "重新启动临时服务",
+                    detail = "Restart server",
                     onClick = onRetry,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -434,7 +434,7 @@ private fun SenderQrMark(
         ) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "扫码打开文件上传页面",
+                contentDescription = "Scan to open upload page",
                 modifier = Modifier.size(side),
                 contentScale = ContentScale.Fit,
                 filterQuality = FilterQuality.None
@@ -455,18 +455,18 @@ private fun SenderQrMark(
 
 private fun connectionUrlText(snapshot: SenderSnapshot): String = when {
     snapshot.url != null -> snapshot.url
-    snapshot.loading -> "正在启动…"
-    else -> "局域网地址未发现"
+    snapshot.loading -> "Starting…"
+    else -> "No local address"
 }
 
 private fun connectionStatusText(snapshot: SenderSnapshot): String = when {
-    snapshot.loading -> "正在启动临时服务…"
+    snapshot.loading -> "Starting server…"
     snapshot.running && snapshot.url != null ->
-        "服务已开启，等待上传。\n返回本页即关闭服务。"
+        "Ready for uploads.\nGo back to stop sharing."
     snapshot.running ->
-        "服务已开启，但未找到局域网地址。\n返回本页即关闭服务。"
+        "Server running without a local address.\nGo back to stop sharing."
     snapshot.error != null -> snapshot.error.orEmpty()
-    else -> "服务已关闭。重新进入 SENDER 可再开启。"
+    else -> "Server stopped. Reopen Sender to restart."
 }
 
 private fun createSenderQrBitmap(content: String, size: Int = 512): Bitmap {

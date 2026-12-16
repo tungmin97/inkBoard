@@ -110,21 +110,14 @@ class AppRepository(private val context: Context) {
         val shortcutPackage = "${context.packageName}.shortcut"
         return listOf(
             AppInfo(
-                label = "清理后台",
+                label = "Clear apps",
                 packageName = shortcutPackage,
                 activityName = BuiltInShortcut.CLEAR_BACKGROUND.id,
                 icon = null,
                 builtInShortcut = BuiltInShortcut.CLEAR_BACKGROUND
             ),
             AppInfo(
-                label = "全刷屏幕",
-                packageName = shortcutPackage,
-                activityName = BuiltInShortcut.FULL_REFRESH.id,
-                icon = null,
-                builtInShortcut = BuiltInShortcut.FULL_REFRESH
-            ),
-            AppInfo(
-                label = "锁屏",
+                label = "Lock screen",
                 packageName = shortcutPackage,
                 activityName = BuiltInShortcut.LOCK_SCREEN.id,
                 icon = null,

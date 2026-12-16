@@ -3,7 +3,7 @@ package ai.openduo.inkboard.util
 /** Static browser client served by the temporary Sender HTTP endpoint. */
 internal val SenderUploadPage = """
             <!doctype html>
-            <html lang="zh-CN">
+            <html lang="en">
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,22 +30,22 @@ internal val SenderUploadPage = """
             </head>
             <body>
               <h1>INKBOARD / SENDER</h1>
-              <p>选择文件，或选择一个文件夹。文件夹的相对目录会保留在平板中。</p>
+              <p>Choose files or a folder. Folder structure is preserved.</p>
               <hr class="rule">
               <div class="destination">
-                <label for="destination">保存到平板目录</label>
-                <select id="destination"><option value="">正在读取目录…</option></select>
-                <input id="custom" class="custom" type="text" placeholder="或输入目录，例如 Books/Onyx">
+                <label for="destination">Save to</label>
+                <select id="destination"><option value="">Loading folders…</option></select>
+                <input id="custom" class="custom" type="text" placeholder="Or enter a folder, e.g. Books/Onyx">
               </div>
               <div class="pickers">
-                <label class="picker">选择文件<input id="files" type="file" multiple></label>
-                <label class="picker">选择文件夹<input id="folder" type="file" webkitdirectory directory multiple></label>
+                <label class="picker">Choose files<input id="files" type="file" multiple></label>
+                <label class="picker">Choose folder<input id="folder" type="file" webkitdirectory directory multiple></label>
               </div>
-              <p id="selection">未选择文件</p>
-              <button id="send" type="button">分片上传</button>
-              <p id="status">等待选择文件</p>
-              <p class="note">大文件会按 8 MB 分片传输，单片失败会自动重试。保存目录可在上方选择或输入。</p>
-              <p class="note">这是一次性局域网服务。传输完成后，请在平板返回；服务会立即关闭。</p>
+              <p id="selection">No files selected</p>
+              <button id="send" type="button">Upload</button>
+              <p id="status">Waiting for files</p>
+              <p class="note">Large files are uploaded in 8 MB chunks. Failed chunks retry automatically.</p>
+              <p class="note">This local service stops when you go back on the reader.</p>
               <script>
                 const filesInput = document.getElementById('files');
                 const folderInput = document.getElementById('folder');
@@ -61,7 +61,7 @@ internal val SenderUploadPage = """
                   try {
                     const response = await fetch('/directories', { cache: 'no-store' });
                     const result = await response.json();
-                    if (!response.ok || !result.ok) throw new Error(result.error || '目录读取失败');
+                    if (!response.ok || !result.ok) throw new Error(result.error || 'Cannot read folders');
                     destination.innerHTML = '';
                     for (const directory of result.directories) {
                       const option = document.createElement('option');
@@ -71,7 +71,7 @@ internal val SenderUploadPage = """
                     }
                   } catch (error) {
                     destination.innerHTML = '<option value="Download/InkBoard">Download/InkBoard</option>';
-                    status.textContent = '目录读取失败，已使用 Download/InkBoard';
+                    status.textContent = 'Cannot read folders. Using Download/InkBoard';
                   }
                 }
 
@@ -84,16 +84,16 @@ internal val SenderUploadPage = """
                 function setFiles(list, label) {
                   selectedFiles = Array.from(list || []);
                   if (!selectedFiles.length) {
-                    selection.textContent = '未选择文件';
+                    selection.textContent = 'No files selected';
                     return;
                   }
                   const total = selectedFiles.reduce((sum, file) => sum + file.size, 0);
                   const megabytes = (total / 1024 / 1024).toFixed(1);
-                  selection.textContent = label + ' · ' + selectedFiles.length + ' 个文件 · ' + megabytes + ' MB';
+                  selection.textContent = label + ' · ' + selectedFiles.length + ' files · ' + megabytes + ' MB';
                 }
 
-                filesInput.addEventListener('change', () => setFiles(filesInput.files, '文件'));
-                folderInput.addEventListener('change', () => setFiles(folderInput.files, '文件夹'));
+                filesInput.addEventListener('change', () => setFiles(filesInput.files, 'Files'));
+                folderInput.addEventListener('change', () => setFiles(folderInput.files, 'Folder'));
 
                 function makeUploadId() {
                   if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replaceAll('-', '');
@@ -110,14 +110,14 @@ internal val SenderUploadPage = """
                         body: chunk
                       });
                       const result = await response.json();
-                      if (!response.ok || !result.ok) throw new Error(result.error || '上传失败');
+                      if (!response.ok || !result.ok) throw new Error(result.error || 'Upload failed');
                       return result;
                     } catch (error) {
                       lastError = error;
                       if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
                     }
                   }
-                  throw lastError || new Error('上传失败');
+                  throw lastError || new Error('Upload failed');
                 }
 
                 async function uploadFile(file, fileNumber, fileCount, uploadedBefore, totalBytes) {
@@ -139,12 +139,12 @@ internal val SenderUploadPage = """
                     await sendChunk('/upload?' + query.toString(), chunk);
                     const sent = uploadedBefore + start + chunk.size;
                     const percent = totalBytes ? Math.floor(sent / totalBytes * 100) : 100;
-                    status.textContent = '上传中 ' + fileNumber + '/' + fileCount + ' · ' + percent + '%\n' + relativePath;
+                    status.textContent = 'Uploading ' + fileNumber + '/' + fileCount + ' · ' + percent + '%\n' + relativePath;
                   }
                 }
 
                 send.addEventListener('click', async () => {
-                  if (!selectedFiles.length) { status.textContent = '请先选择文件或文件夹'; return; }
+                  if (!selectedFiles.length) { status.textContent = 'Choose files or a folder first'; return; }
                   send.disabled = true;
                   filesInput.disabled = true;
                   folderInput.disabled = true;
@@ -156,9 +156,9 @@ internal val SenderUploadPage = """
                       await uploadFile(file, index + 1, selectedFiles.length, uploadedBefore, totalBytes);
                       uploadedBefore += file.size;
                     }
-                    status.textContent = '上传完成 · ' + selectedFiles.length + ' 个文件';
+                    status.textContent = 'Upload complete · ' + selectedFiles.length + ' files';
                   } catch (error) {
-                    status.textContent = '上传失败：' + (error.message || error);
+                    status.textContent = 'Upload failed: ' + (error.message || error);
                   } finally {
                     send.disabled = false;
                     filesInput.disabled = false;

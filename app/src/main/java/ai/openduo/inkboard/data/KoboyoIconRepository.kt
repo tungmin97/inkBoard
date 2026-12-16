@@ -122,7 +122,7 @@ class KoboyoIconRepository(private val context: Context) {
                 page = 0,
                 pageCount = 1,
                 icons = emptyList(),
-                error = "本地图标目录不可用"
+                error = "Local icon catalog unavailable"
             )
         }
         val pageCount = maxOf(1, (allIcons.size + PAGE_SIZE - 1) / PAGE_SIZE)

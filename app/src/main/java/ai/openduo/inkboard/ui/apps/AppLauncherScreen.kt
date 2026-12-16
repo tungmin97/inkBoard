@@ -76,7 +76,7 @@ internal fun AppLauncherPage(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "没有可启动的应用",
+                        text = "No apps to launch",
                         color = InkDark,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold

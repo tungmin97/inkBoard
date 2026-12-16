@@ -7,11 +7,6 @@ import ai.openduo.inkboard.ui.components.formatCurrentTime
 import ai.openduo.inkboard.ui.components.formatHomeDateParts
 import ai.openduo.inkboard.util.readSystemMetrics
 import ai.openduo.inkboard.ui.controls.ControlPage
-import ai.openduo.inkboard.ui.epd.EpdEntryPoints
-import ai.openduo.inkboard.ui.epd.EpdHomePage
-import ai.openduo.inkboard.ui.epd.EpdListTarget
-import ai.openduo.inkboard.ui.epd.EpdModeChoice
-import ai.openduo.inkboard.ui.epd.EpdRoute
 import ai.openduo.inkboard.ui.icons.IconPicker
 import ai.openduo.inkboard.ui.sender.SenderPage
 
@@ -27,14 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import ai.openduo.inkboard.LauncherUiState
-import ai.openduo.inkboard.data.AppInfo
-import ai.openduo.inkboard.data.EpdProfile
-import ai.openduo.inkboard.data.EpdRefreshPreset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-
-private const val GLOBAL_ID = "global"
-private const val INKBOARD_ID = "inkboard"
 
 @Composable
 fun LauncherHome(
@@ -43,6 +32,7 @@ fun LauncherHome(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val motto = state.motto
     var appLauncher by rememberSaveable { mutableStateOf(false) }
     var shortcutEditor by rememberSaveable { mutableStateOf(false) }
     var controls by rememberSaveable { mutableStateOf(false) }
@@ -56,129 +46,6 @@ fun LauncherHome(
     var currentTime by rememberSaveable { mutableStateOf(formatCurrentTime()) }
     var currentDateParts by remember { mutableStateOf(formatHomeDateParts()) }
     var systemMetrics by remember { mutableStateOf(readSystemMetrics(context)) }
-
-    // EPD single page: list + modes. Drafts flush on leave / target change.
-    var epdRoute by remember { mutableStateOf<EpdRoute?>(null) }
-    var epdListPage by rememberSaveable { mutableIntStateOf(0) }
-    var selectedTargetId by rememberSaveable { mutableStateOf(GLOBAL_ID) }
-    var modeChoice by remember { mutableStateOf(EpdModeChoice.of(EpdRefreshPreset.CLEAN)) }
-    var modeDirty by remember { mutableStateOf(false) }
-    // Track which target the current draft belongs to.
-    var draftTargetId by remember { mutableStateOf(GLOBAL_ID) }
-
-    val epdTargets = remember(state.allApps, context.packageName) {
-        buildEpdTargets(state.allApps, context)
-    }
-
-    val epd = EpdEntryPoints.of(
-        enabled = state.epdCustomizationEnabled,
-        open = {
-            epdRoute = EpdRoute.Home
-            epdListPage = 0
-            selectedTargetId = GLOBAL_ID
-            draftTargetId = GLOBAL_ID
-            modeDirty = false
-            modeChoice = EpdModeChoice.of(EpdRefreshPreset.CLEAN)
-            actions.onLoadSystemEpdProfile()
-            actions.onRefreshApps()
-        },
-        refresh = actions.onRefreshEpdScreen
-    )
-
-    val globalFrequency = state.systemEpdProfile?.refreshFrequency
-        ?: EpdRefreshPreset.CLEAN.frequency
-    val globalPreset = state.systemEpdProfile
-        ?.let { EpdRefreshPreset.fromProfile(it) }
-        ?: EpdRefreshPreset.CLEAN
-
-    // Seed mode panel when system profile or selected app profile loads.
-    LaunchedEffect(state.systemEpdProfile, selectedTargetId, epdRoute) {
-        if (epdRoute == null || modeDirty) return@LaunchedEffect
-        if (selectedTargetId == GLOBAL_ID) {
-            state.systemEpdProfile?.let {
-                modeChoice = EpdModeChoice.fromProfile(it)
-                draftTargetId = GLOBAL_ID
-            }
-        } else if (modeChoice.followGlobal) {
-            // Keep the inherited chip value in sync while still following.
-            modeChoice = EpdModeChoice.follow(globalFrequency)
-        }
-    }
-
-    LaunchedEffect(state.epdProfile, selectedTargetId, epdRoute, globalFrequency) {
-        if (epdRoute == null || modeDirty) return@LaunchedEffect
-        if (selectedTargetId == GLOBAL_ID) return@LaunchedEffect
-        val target = epdTargets.firstOrNull { it.id == selectedTargetId } ?: return@LaunchedEffect
-        val pkg = target.packageName ?: return@LaunchedEffect
-        val profile = state.epdProfile?.takeIf { it.packageName == pkg } ?: return@LaunchedEffect
-        modeChoice = if (!profile.refreshEnabled) {
-            EpdModeChoice.follow(globalFrequency)
-        } else {
-            EpdModeChoice.fromProfile(profile)
-        }
-        draftTargetId = selectedTargetId
-    }
-
-    fun flushModeDraft(targetId: String, choice: EpdModeChoice) {
-        val target = epdTargets.firstOrNull { it.id == targetId } ?: return
-        if (target.isGlobal) {
-            val preset = choice.preset ?: EpdRefreshPreset.CLEAN
-            val base = state.systemEpdProfile
-                ?: EpdProfile(
-                    packageName = "ai.openduo.inkboard.system-default",
-                    refreshEnabled = true
-                )
-            actions.onApplySystemEpdProfile(preset.applyTo(base, choice.frequency))
-        } else {
-            val app = target.app ?: AppInfo(
-                label = target.label,
-                packageName = target.packageName ?: return,
-                activityName = "",
-                icon = null
-            )
-            if (choice.followGlobal) {
-                actions.onRemoveAppFromEpdMode(app)
-            } else {
-                val preset = choice.preset ?: EpdRefreshPreset.CLEAN
-                actions.onAssignAppToEpdMode(app, preset, choice.frequency)
-            }
-        }
-    }
-
-    val closeEpd: () -> Unit = {
-        if (modeDirty) {
-            flushModeDraft(draftTargetId, modeChoice)
-        }
-        modeDirty = false
-        epdRoute = null
-    }
-
-    val selectTarget: (EpdListTarget) -> Unit = { target ->
-        if (target.id != selectedTargetId) {
-            if (modeDirty) {
-                flushModeDraft(draftTargetId, modeChoice)
-                modeDirty = false
-            }
-            selectedTargetId = target.id
-            draftTargetId = target.id
-            // Reset choice until load arrives (avoid flashing wrong mode).
-            modeChoice = if (target.isGlobal) {
-                state.systemEpdProfile?.let { EpdModeChoice.fromProfile(it) }
-                    ?: EpdModeChoice.of(EpdRefreshPreset.CLEAN)
-            } else {
-                EpdModeChoice.follow(
-                    state.systemEpdProfile?.refreshFrequency
-                        ?: EpdRefreshPreset.CLEAN.frequency
-                )
-            }
-            if (!target.isGlobal) {
-                val pkg = target.packageName
-                if (pkg != null) actions.onLoadEpdProfile(pkg)
-            } else {
-                actions.onLoadSystemEpdProfile()
-            }
-        }
-    }
 
     val closeSender: () -> Unit = {
         sender = false
@@ -206,15 +73,12 @@ fun LauncherHome(
         }
     }
 
-    val showEpd = epd.available && epdRoute != null
-
     BackHandler(
-        enabled = sender || showEpd || appLauncher || shortcutEditor ||
+        enabled = sender || appLauncher || shortcutEditor ||
             controls || mottoEditor || iconPicker || renameEditor
     ) {
         when {
             sender -> closeSender()
-            showEpd -> closeEpd()
             renameEditor -> renameEditor = false
             iconPicker -> iconPicker = false
             mottoEditor -> mottoEditor = false
@@ -230,26 +94,6 @@ fun LauncherHome(
             onBack = closeSender,
             onRetry = actions.onStartSender,
             onStop = actions.onStopSender,
-            modifier = modifier
-        )
-
-        showEpd -> EpdHomePage(
-            targets = epdTargets,
-            selectedId = selectedTargetId,
-            listPage = epdListPage,
-            onListPageChange = { epdListPage = it },
-            onSelectTarget = selectTarget,
-            modeChoice = modeChoice,
-            onModeChoice = { choice ->
-                modeChoice = choice
-                modeDirty = true
-                draftTargetId = selectedTargetId
-            },
-            globalPreset = globalPreset,
-            globalFrequency = globalFrequency,
-            onRefreshScreen = actions.onRefreshEpdScreen,
-            onBack = closeEpd,
-            error = state.systemEpdError ?: state.epdError,
             modifier = modifier
         )
 
@@ -288,9 +132,9 @@ fun LauncherHome(
         )
 
         mottoEditor -> MottoEditor(
-            initial = state.motto,
-            onSave = { motto ->
-                actions.onSetMotto(motto)
+            initial = motto,
+            onSave = { edited ->
+                if (edited != motto) actions.onSetMotto(edited)
                 mottoEditor = false
             },
             onBack = { mottoEditor = false },
@@ -343,11 +187,10 @@ fun LauncherHome(
         else -> HomeSurface(
             state = state,
             actions = actions,
-            epd = epd,
             time = currentTime,
             dateParts = currentDateParts,
             metrics = systemMetrics,
-            motto = state.motto,
+            motto = motto,
             onOpenApps = {
                 launcherPage = 0
                 appLauncher = true
@@ -360,71 +203,4 @@ fun LauncherHome(
             modifier = modifier
         )
     }
-}
-
-private fun buildEpdTargets(
-    apps: List<AppInfo>,
-    context: android.content.Context
-): List<EpdListTarget> {
-    val inkBoardPackage = context.packageName
-    val launchable = apps.filter { it.builtInShortcut == null }
-    val others = launchable
-        .filter { it.packageName != inkBoardPackage }
-        .sortedBy { it.label.lowercase() }
-    val inkBoardApp = resolveSelfAppInfo(context)
-
-    return buildList {
-        add(
-            EpdListTarget(
-                id = GLOBAL_ID,
-                label = "全局缺省",
-                packageName = null,
-                app = null,
-                isGlobal = true,
-                iconSvgPath = "koboyo/svg/aperture.svg"
-            )
-        )
-        add(
-            EpdListTarget(
-                id = INKBOARD_ID,
-                label = "InkBoard",
-                packageName = inkBoardPackage,
-                app = inkBoardApp,
-                isGlobal = false
-            )
-        )
-        others.forEach { app ->
-            add(
-                EpdListTarget(
-                    id = app.key,
-                    label = app.label,
-                    packageName = app.packageName,
-                    app = app,
-                    isGlobal = false
-                )
-            )
-        }
-    }
-}
-
-/** Load this process's launcher icon (self is filtered out of the app catalog). */
-private fun resolveSelfAppInfo(context: android.content.Context): AppInfo {
-    val pm = context.packageManager
-    val packageName = context.packageName
-    val appInfo = runCatching {
-        pm.getApplicationInfo(packageName, 0)
-    }.getOrNull()
-    val label = appInfo?.let { pm.getApplicationLabel(it)?.toString() }?.trim().orEmpty()
-        .ifBlank { "InkBoard" }
-    val icon = appInfo?.let { pm.getApplicationIcon(it) }
-        ?: runCatching { pm.getApplicationIcon(packageName) }.getOrNull()
-    val activityName = runCatching {
-        pm.getLaunchIntentForPackage(packageName)?.component?.className
-    }.getOrNull().orEmpty().ifBlank { "$packageName.MainActivity" }
-    return AppInfo(
-        label = label,
-        packageName = packageName,
-        activityName = activityName,
-        icon = icon
-    )
 }

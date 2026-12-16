@@ -65,9 +65,6 @@ import ai.openduo.inkboard.LauncherUiState
 import ai.openduo.inkboard.SenderSnapshot
 import ai.openduo.inkboard.data.AppInfo
 import ai.openduo.inkboard.data.BuiltInShortcut
-import ai.openduo.inkboard.data.EpdDpiPreset
-import ai.openduo.inkboard.data.EpdProfile
-import ai.openduo.inkboard.data.EpdRefreshPreset
 import ai.openduo.inkboard.data.KoboyoIcon
 import ai.openduo.inkboard.data.KoboyoIconCategory
 import ai.openduo.inkboard.data.KoboyoIconGroup
@@ -154,14 +151,14 @@ internal fun RenameEditor(
     PaperFrame(modifier) { wide ->
         PageHeader(
             title = "RENAME.",
-            meta = "SLOT 0${slot + 1}",
+            meta = "SLOT ${slot + 1}",
             actionLabel = "SAVE",
             onBack = onBack,
             onAction = { onSave(draft) }
         )
         Spacer(Modifier.height(if (wide) 34.dp else 22.dp))
         Text(
-            text = "显示名称 · 留空恢复原名「$originalLabel」",
+            text = "Leave blank to restore “$originalLabel”",
             color = InkBlack,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold

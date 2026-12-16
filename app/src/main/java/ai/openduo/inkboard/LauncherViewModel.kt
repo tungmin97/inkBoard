@@ -7,10 +7,6 @@ import androidx.lifecycle.viewModelScope
 import ai.openduo.inkboard.data.AppInfo
 import ai.openduo.inkboard.data.AppRepository
 import ai.openduo.inkboard.data.BuiltInShortcut
-import ai.openduo.inkboard.data.EpdModeSummary
-import ai.openduo.inkboard.data.EpdProfile
-import ai.openduo.inkboard.data.EpdRefreshPreset
-import ai.openduo.inkboard.data.EpdSettingsRepository
 import ai.openduo.inkboard.data.IconPickerState
 import ai.openduo.inkboard.data.KoboyoIcon
 import ai.openduo.inkboard.data.KoboyoIconCategory
@@ -21,16 +17,15 @@ import ai.openduo.inkboard.util.OrientationMode
 import ai.openduo.inkboard.util.SenderServer
 import ai.openduo.inkboard.util.SystemControls
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.system.measureTimeMillis
 
@@ -40,9 +35,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val appRepo = AppRepository(application)
     private val prefs = PreferencesRepository(application)
     private val iconRepo = KoboyoIconRepository(application)
-    private val epdCustomizationFlow = MutableStateFlow(app.epdCustomizationEnabled.value)
-    /** All EPD I/O self-gates on this flag — no per-call checks in ViewModel. */
-    private val epdRepo = EpdSettingsRepository(application) { epdCustomizationFlow.value }
     private val senderServer = SenderServer(application)
 
     private val appsFlow = MutableStateFlow<List<AppInfo>>(emptyList())
@@ -52,11 +44,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val mottoFlow = MutableStateFlow(app.motto.value)
     private val statusFlow = MutableStateFlow(StatusSnapshot())
     private val iconPickerFlow = MutableStateFlow(IconPickerState())
-    private val epdFlow = MutableStateFlow(EpdSnapshot())
-    private val systemEpdFlow = MutableStateFlow(EpdSnapshot())
-    private val epdModesFlow = MutableStateFlow(EpdModesSnapshot())
     private val senderFlow = MutableStateFlow(SenderSnapshot())
-    private val epdWriteMutex = Mutex()
     private val appsRefreshMutex = Mutex()
     /** Set when refreshApps() is requested while a scan is already running. */
     @Volatile private var appsRefreshPending = false
@@ -65,55 +53,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private data class StatusSnapshot(
         val orientation: OrientationMode = OrientationMode.LANDSCAPE,
-        val adbEnabled: Boolean = false
-    )
-
-    private data class EpdSnapshot(
-        val profile: EpdProfile? = null,
-        val loading: Boolean = false,
-        val error: String? = null
-    )
-
-    private data class EpdModesSnapshot(
-        val summaries: List<EpdModeSummary> = emptyList(),
-        val summariesLoading: Boolean = false,
-        val members: List<AppInfo> = emptyList(),
-        val membersLoading: Boolean = false,
-        val membersPreset: EpdRefreshPreset? = null
     )
 
     private val baseUiStateFlow = combine(
         combine(homeSlotsFlow, homeSlotCountFlow, appsFlow, mottoFlow) { slots, slotCount, apps, motto ->
             HomeBundle(slots, slotCount, apps, motto)
         },
-        combine(statusFlow, epdCustomizationFlow) { status, epdCustom -> status to epdCustom },
+        statusFlow,
         iconPickerFlow,
-        combine(epdFlow, systemEpdFlow, epdModesFlow) { epd, systemEpd, modes ->
-            Triple(epd, systemEpd, modes)
-        }
-    ) { home, statusEpd, iconPicker, epdStates ->
-        val (status, epdCustom) = statusEpd
-        val (epd, systemEpd, modes) = epdStates
+    ) { home, status, iconPicker ->
         LauncherUiState(
             slots = home.slots,
             homeSlotCount = home.slotCount,
             allApps = home.apps,
             motto = home.motto,
             orientation = status.orientation,
-            adbEnabled = status.adbEnabled,
             iconPicker = iconPicker,
-            epdProfile = epd.profile,
-            epdLoading = epd.loading,
-            epdError = epd.error,
-            systemEpdProfile = systemEpd.profile,
-            systemEpdLoading = systemEpd.loading,
-            systemEpdError = systemEpd.error,
-            epdModeSummaries = modes.summaries,
-            epdModesLoading = modes.summariesLoading,
-            epdModeMembers = modes.members,
-            epdModeMembersLoading = modes.membersLoading,
-            epdModeMembersPreset = modes.membersPreset,
-            epdCustomizationEnabled = epdCustom,
             ready = home.slots.any { it != null } || home.apps.isNotEmpty() || app.homeReady.value
         )
     }
@@ -137,7 +92,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             slots = app.homeSlots.value,
             homeSlotCount = app.homeSlotCount.value,
             motto = app.motto.value,
-            epdCustomizationEnabled = app.epdCustomizationEnabled.value,
             ready = app.homeReady.value
         )
     )
@@ -152,9 +106,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     mottoFlow.value = app.motto.value
                 }
             }
-        }
-        viewModelScope.launch {
-            app.epdCustomizationEnabled.collect { epdCustomizationFlow.value = it }
         }
         viewModelScope.launch {
             // Keep motto in sync when edited elsewhere.
@@ -233,8 +184,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         val apps = scannedApps.ifEmpty { appsFlow.value }
                         val keysBefore = prefs.slotKeys.first()
                         prefs.ensureDefaults(appRepo.defaultSlotKeys(apps))
-                        // No-ops on non-S11A: epdRepo is self-gated.
-                        syncSystemDefaultApps(apps)
                         val keysAfter = prefs.slotKeys.first()
                         if (keysBefore != keysAfter || homeSlotsFlow.value.all { it == null }) {
                             publishResolvedHomeSlots(appsByKey = apps.associateBy { it.key })
@@ -343,49 +292,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         publishHomeIfChanged(padded, motto, slotCount)
     }
 
-    /**
-     * The vendor framework treats “system” as a fixed COMMON/20 fallback.
-     * Mirror InkBoard's chosen global baseline into apps that have not been
-     * given an explicit override, so a user-selected default remains real
-     * after the framework's foreground-app callback.
-     */
-    private suspend fun syncSystemDefaultApps(apps: List<AppInfo>) {
-        val candidates = apps.filter { it.builtInShortcut == null }
-        val knownSystemPackages = prefs.getSystemEpdPackages()
-        val newlySystem = candidates.asSequence()
-            .filter { it.packageName !in knownSystemPackages }
-            .filter { !epdRepo.load(it.packageName).refreshEnabled }
-            .map { it.packageName }
-            .toSet()
-        if (newlySystem.isEmpty()) return
-
-        val allSystem = prefs.addSystemEpdPackages(newlySystem)
-        val global = epdRepo.loadSystemProfile()
-        newlySystem.forEach { packageName ->
-            epdRepo.applySystemRefreshToApp(packageName, global)
-        }
-        // Keep the local snapshot read so future migrations can safely use the
-        // same set without changing the provider's per-app data source.
-        check(allSystem.containsAll(newlySystem))
-    }
-
     fun refreshStatus() {
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             statusFlow.value = StatusSnapshot(
                 orientation = SystemControls.getOrientationMode(ctx),
-                adbEnabled = SystemControls.isAdbEnabled(ctx)
             )
         }
     }
 
-    /**
-     * Launch the app and let the vendor framework apply its stored SystemUI
-     * EPD profile when that app becomes foreground. Keeping activation in the
-     * framework path avoids applying the target profile once while InkBoard is
-     * still visible and then applying it a second time after the activity
-     * switch.
-     */
     fun launchApp(appInfo: AppInfo) {
         val ctx = getApplication<Application>()
         when (appInfo.builtInShortcut) {
@@ -393,12 +308,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 viewModelScope.launch(Dispatchers.IO) {
                     SystemControls.clearBackgroundApps(ctx)
                 }
-                return
-            }
-            BuiltInShortcut.FULL_REFRESH -> {
-                // The app drawer closes at the same time as this action. Give
-                // Compose a moment to expose the desktop before repainting it.
-                refreshEpdScreenAfterNavigation()
                 return
             }
             BuiltInShortcut.LOCK_SCREEN -> {
@@ -452,7 +361,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val loaded = runCatching { iconRepo.searchPage(q, page) }
             if (requestGeneration != iconLoadGeneration) return@launch
             iconPickerFlow.value = loaded.getOrElse {
-                iconPickerFlow.value.copy(loading = false, error = "无法加载图标", query = q)
+                iconPickerFlow.value.copy(loading = false, error = "Could not load icons", query = q)
             }
         }
     }
@@ -508,7 +417,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     category = category,
                     page = page.coerceAtLeast(0),
                     loading = false,
-                    error = "无法加载图标"
+                    error = "Could not load icons"
                 )
             }
         }
@@ -537,267 +446,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun loadEpdProfile(packageName: String) {
-        if (!epdRepo.enabled) return
-        val existing = epdFlow.value.profile?.takeIf { it.packageName == packageName }
-        epdFlow.value = EpdSnapshot(profile = existing, loading = true)
-        viewModelScope.launch(Dispatchers.IO) {
-            val stored = epdRepo.load(packageName)
-            val followsSystem = prefs.getSystemEpdPackages().contains(packageName)
-            val profile = if (followsSystem) stored.copy(refreshEnabled = false) else stored
-            epdFlow.value = EpdSnapshot(profile = profile)
-        }
-    }
-
-    fun saveEpdProfile(profile: EpdProfile) {
-        if (!epdRepo.enabled) return
-        // Render the selected value immediately.  This deliberately writes
-        // only the stored SystemUI profile: activating the profile for the
-        // foreground launcher makes this firmware recreate its window.
-        epdFlow.value = EpdSnapshot(profile = profile)
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                val followsSystem = !profile.refreshEnabled
-                prefs.setSystemEpdPackage(profile.packageName, followsSystem)
-                val storedProfile = if (followsSystem) {
-                    val global = epdRepo.loadSystemProfile()
-                    // Keep the just-edited DPI/contrast/bleach fields even
-                    // when only the refresh strategy follows DEFAULT. The
-                    // provider row still needs an explicit refresh profile on
-                    // this firmware, so replace only those two fields with
-                    // the current global baseline.
-                    profile.copy(
-                        refreshEnabled = true,
-                        refreshMode = global.refreshMode,
-                        refreshFrequency = global.refreshFrequency
-                    )
-                } else {
-                    profile
-                }
-                val saved = epdRepo.save(storedProfile)
-                if (!saved) {
-                    epdFlow.value = EpdSnapshot(
-                        profile = profile,
-                        error = "无法写入系统 EPD 档案"
-                    )
-                }
-            }
-        }
-    }
-
-    fun loadSystemEpdProfile() {
-        if (!epdRepo.enabled) return
-        val existing = systemEpdFlow.value.profile
-        systemEpdFlow.value = EpdSnapshot(profile = existing, loading = true)
-        viewModelScope.launch(Dispatchers.IO) {
-            systemEpdFlow.value = EpdSnapshot(profile = epdRepo.loadSystemProfile())
-        }
-    }
-
-    /** Scan apps into refresh-mode buckets for the mode-first EPD hub. */
-    fun loadEpdModeSummaries() {
-        if (!epdRepo.enabled) return
-        epdModesFlow.value = epdModesFlow.value.copy(summariesLoading = true)
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                val system = epdRepo.loadSystemProfile()
-                systemEpdFlow.value = EpdSnapshot(profile = system)
-                val defaultPreset = EpdRefreshPreset.fromProfile(system)
-                val systemPackages = prefs.getSystemEpdPackages()
-                val apps = appsFlow.value.filter { it.builtInShortcut == null }
-                val counts = EpdRefreshPreset.entries.associateWith { 0 }.toMutableMap()
-                apps.forEach { appInfo ->
-                    val follows = appInfo.packageName in systemPackages
-                    if (follows) return@forEach
-                    val profile = epdRepo.load(appInfo.packageName)
-                    if (!profile.refreshEnabled) return@forEach
-                    val preset = EpdRefreshPreset.fromProfile(profile) ?: return@forEach
-                    counts[preset] = (counts[preset] ?: 0) + 1
-                }
-                val summaries = EpdRefreshPreset.entries.map { preset ->
-                    EpdModeSummary(
-                        preset = preset,
-                        isSystemDefault = preset == defaultPreset,
-                        appCount = counts[preset] ?: 0
-                    )
-                }
-                epdModesFlow.value = epdModesFlow.value.copy(
-                    summaries = summaries,
-                    summariesLoading = false
-                )
-            }
-        }
-    }
-
-    fun loadEpdModeMembers(preset: EpdRefreshPreset) {
-        if (!epdRepo.enabled) return
-        epdModesFlow.value = epdModesFlow.value.copy(
-            membersLoading = true,
-            membersPreset = preset,
-            members = emptyList()
-        )
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                val systemPackages = prefs.getSystemEpdPackages()
-                val apps = appsFlow.value.filter { it.builtInShortcut == null }
-                val members = apps.filter { appInfo ->
-                    if (appInfo.packageName in systemPackages) return@filter false
-                    val profile = epdRepo.load(appInfo.packageName)
-                    profile.refreshEnabled && EpdRefreshPreset.fromProfile(profile) == preset
-                }.sortedBy { it.label.lowercase() }
-                epdModesFlow.value = epdModesFlow.value.copy(
-                    members = members,
-                    membersLoading = false,
-                    membersPreset = preset
-                )
-            }
-        }
-    }
-
-    fun assignAppToEpdMode(
-        appInfo: AppInfo,
-        preset: EpdRefreshPreset,
-        frequency: Int = preset.frequency
-    ) {
-        if (!epdRepo.enabled || appInfo.builtInShortcut != null) return
-        val ctx = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                prefs.setSystemEpdPackage(appInfo.packageName, followsSystem = false)
-                val existing = epdRepo.load(appInfo.packageName)
-                val saved = preset.applyTo(existing, frequency)
-                epdRepo.save(saved)
-                // Desktop must activate immediately; other apps wait for foreground.
-                if (appInfo.packageName == ctx.packageName) {
-                    epdRepo.activate(saved)
-                }
-            }
-        }
-    }
-
-    fun removeAppFromEpdMode(appInfo: AppInfo) {
-        if (!epdRepo.enabled || appInfo.builtInShortcut != null) return
-        val ctx = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                prefs.setSystemEpdPackage(appInfo.packageName, followsSystem = true)
-                val global = epdRepo.loadSystemProfile()
-                epdRepo.applySystemRefreshToApp(appInfo.packageName, global)
-                if (appInfo.packageName == ctx.packageName) {
-                    epdRepo.activate(epdRepo.load(appInfo.packageName))
-                }
-            }
-        }
-    }
-
-    fun setEpdModeAsSystemDefault(preset: EpdRefreshPreset) {
-        if (!epdRepo.enabled) return
-        viewModelScope.launch(Dispatchers.IO) {
-            val base = epdRepo.loadSystemProfile()
-            val next = preset.applyTo(base)
-            // Reuse the existing system-default apply path (sync followers).
-            applySystemEpdProfile(next)
-            // Wait briefly for apply, then refresh hub tiles.
-            delay(200)
-            loadEpdModeSummaries()
-            epdModesFlow.value.membersPreset?.let { loadEpdModeMembers(it) }
-        }
-    }
-
-    fun applySystemEpdProfile(profile: EpdProfile) {
-        if (!epdRepo.enabled) return
-        systemEpdFlow.value = EpdSnapshot(profile = profile, loading = true)
-        val ctx = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                val applied = epdRepo.applySystemProfile(profile)
-                // Only packages marked “follow global” (including InkBoard if
-                // the user never gave it a private override) get rewritten.
-                val systemPackages = prefs.getSystemEpdPackages()
-                val synced = applied && systemPackages.all { packageName ->
-                    epdRepo.applySystemRefreshToApp(packageName, profile)
-                }
-                // Refresh the desktop with whatever row it currently has
-                // (follow-global was just synced if InkBoard is in the set).
-                if (synced) {
-                    epdRepo.activate(epdRepo.load(ctx.packageName))
-                }
-                systemEpdFlow.value = if (synced) {
-                    EpdSnapshot(profile = profile)
-                } else {
-                    EpdSnapshot(profile = profile, error = "无法应用系统 EPD 策略")
-                }
-            }
-        }
-    }
-
-    /**
-     * The vendor provider applies InkBoard's active EPD profile by broadcasting
-     * DPI/bleach changes.  That causes the current launcher activity to lose
-     * its window briefly, so this is called once only after its EPD page has
-     * been dismissed.  Re-save inside the mutex to ensure the final fast-tapped
-     * value is the one the hardware receives.
-     */
-    fun applyInkBoardEpdProfile(profile: EpdProfile) {
-        if (!epdRepo.enabled) return
-        val ctx = getApplication<Application>()
-        if (profile.packageName != ctx.packageName) return
-
-        epdFlow.value = EpdSnapshot(profile = profile)
-        viewModelScope.launch(Dispatchers.IO) {
-            epdWriteMutex.withLock {
-                val saved = epdRepo.save(profile)
-                val applied = saved && epdRepo.activate(profile)
-                if (!saved || !applied) {
-                    epdFlow.value = EpdSnapshot(
-                        profile = profile,
-                        error = "无法应用系统 EPD 档案"
-                    )
-                }
-            }
-        }
-    }
-
-    fun refreshEpdScreen() {
-        requestFullRefreshAfter(0L)
-    }
-
-    private fun refreshEpdScreenAfterNavigation() {
-        requestFullRefreshAfter(FULL_REFRESH_SETTLE_MS)
-    }
-
-    private fun requestFullRefreshAfter(delayMs: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (delayMs > 0) delay(delayMs)
-            if (!epdRepo.requestFullRefresh()) {
-                // requestFullRefresh no-ops off S11A; only surface an error when
-                // the stack is present but the call failed.
-                if (epdRepo.enabled) {
-                    epdFlow.value = epdFlow.value.copy(error = "系统未响应全刷请求")
-                }
-            }
-        }
-    }
-
     fun setOrientation(mode: OrientationMode) {
         val ctx = getApplication<Application>()
         SystemControls.setOrientationMode(ctx, mode)
         refreshStatus()
-    }
-
-    fun toggleAdb() {
-        val ctx = getApplication<Application>()
-        val enabled = !statusFlow.value.adbEnabled
-        if (SystemControls.setAdbEnabled(ctx, enabled)) {
-            // The privileged Yitoa service applies the broadcast shortly after
-            // it is received, so reflect the requested state immediately and
-            // reconcile it with Settings.Global after the service has settled.
-            statusFlow.value = statusFlow.value.copy(adbEnabled = enabled)
-            viewModelScope.launch {
-                delay(400)
-                refreshStatus()
-            }
-        }
     }
 
     fun openSystemSettings() = SystemControls.openSystemSettings(getApplication())
@@ -821,7 +473,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     )
                 },
                 onFailure = { error ->
-                    SenderSnapshot(error = error.message ?: "无法启动文件传输服务")
+                    SenderSnapshot(error = error.message ?: "Could not start file transfer")
                 }
             )
         }
@@ -841,6 +493,5 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val TAG = "InkBoardBoot"
-        private const val FULL_REFRESH_SETTLE_MS = 150L
     }
 }

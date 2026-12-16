@@ -78,7 +78,7 @@ class SenderServer(private val context: Context) {
             }
         }
 
-        val socket = bound ?: throw IOException("没有可用的传输端口")
+        val socket = bound ?: throw IOException("No available port")
         val info = SenderServerInfo(
             port = boundPort,
             url = localIpv4Address()?.let { "http://$it:$boundPort" }
@@ -175,7 +175,7 @@ class SenderServer(private val context: Context) {
                 handleUpload(request, input, output)
             }
 
-            else -> sendError(output, "404 Not Found", "找不到这个地址")
+            else -> sendError(output, "404 Not Found", "Page not found")
         }
     }
 
@@ -186,7 +186,7 @@ class SenderServer(private val context: Context) {
     ) {
         val contentLength = request.headers["content-length"]?.toLongOrNull()
         if (contentLength == null || contentLength < 0L) {
-            sendError(output, "411 Length Required", "上传请求缺少分片大小")
+            sendError(output, "411 Length Required", "Missing chunk size")
             return
         }
 
@@ -204,7 +204,7 @@ class SenderServer(private val context: Context) {
             chunkIndex == null || totalChunks == null || totalSize == null ||
             chunkSize == null || requestedPath.isNullOrBlank()
         ) {
-            sendError(output, "400 Bad Request", "分片参数不完整")
+            sendError(output, "400 Bad Request", "Missing chunk parameters")
             return
         }
 
@@ -214,7 +214,7 @@ class SenderServer(private val context: Context) {
             chunkSize !in MIN_CHUNK_SIZE..MAX_CHUNK_SIZE ||
             chunkIndex !in 0 until totalChunks
         ) {
-            sendError(output, "400 Bad Request", "分片参数无效")
+            sendError(output, "400 Bad Request", "Invalid chunk parameters")
             return
         }
 
@@ -223,7 +223,7 @@ class SenderServer(private val context: Context) {
             (totalSize + chunkSize.toLong() - 1L) / chunkSize.toLong()
         )
         if (totalChunks.toLong() != expectedTotalChunks) {
-            sendError(output, "400 Bad Request", "分片总数与文件大小不匹配")
+            sendError(output, "400 Bad Request", "Chunk count does not match file size")
             return
         }
 
@@ -233,7 +233,7 @@ class SenderServer(private val context: Context) {
             chunkSize.toLong()
         }
         if (contentLength != expectedChunkLength) {
-            sendError(output, "400 Bad Request", "分片大小不匹配")
+            sendError(output, "400 Bad Request", "Wrong chunk size")
             return
         }
 
@@ -241,7 +241,7 @@ class SenderServer(private val context: Context) {
         val destination = try {
             sanitizeDirectoryPath(requestedDestination)
         } catch (error: IllegalArgumentException) {
-            sendError(output, "400 Bad Request", error.message ?: "保存目录无效")
+            sendError(output, "400 Bad Request", error.message ?: "Invalid destination")
             return
         }
         val mimeType = request.headers["content-type"]
@@ -308,7 +308,7 @@ class SenderServer(private val context: Context) {
                 body = "{\"ok\":true,\"complete\":$complete,\"receivedBytes\":$receivedBytes,\"totalSize\":$totalSize}"
             )
         } catch (error: Exception) {
-            sendError(output, "500 Internal Server Error", "保存失败：${error.message ?: "未知错误"}")
+            sendError(output, "500 Internal Server Error", "Save failed" + " · " + (error.message ?: "Unknown error"))
         }
     }
 
@@ -434,18 +434,18 @@ class SenderServer(private val context: Context) {
             session.totalSize != totalSize || session.totalChunks != totalChunks ||
             session.chunkSize != chunkSize
         ) {
-            throw IOException("同一个上传任务的分片参数不一致")
+            throw IOException("Inconsistent upload parameters")
         }
     }
 
     private fun createTempFile(uploadId: String, totalSize: Long): File {
         val directory = context.cacheDir.resolve("sender")
         if (!directory.exists() && !directory.mkdirs()) {
-            throw IOException("无法创建临时上传目录")
+            throw IOException("Cannot create temporary folder")
         }
         val file = directory.resolve("$uploadId.part")
         if (file.exists() && !file.delete()) {
-            throw IOException("无法覆盖上一次未完成的上传")
+            throw IOException("Cannot replace unfinished upload")
         }
         RandomAccessFile(file, "rw").use { random ->
             random.setLength(totalSize)
@@ -465,7 +465,7 @@ class SenderServer(private val context: Context) {
             var remaining = length
             while (remaining > 0L) {
                 val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-                if (read < 0) throw IOException("上传中断")
+                if (read < 0) throw IOException("Upload interrupted")
                 if (read == 0) continue
                 random.write(buffer, 0, read)
                 remaining -= read
@@ -501,13 +501,13 @@ class SenderServer(private val context: Context) {
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(collection, values)
-            ?: throw IOException("无法创建目标文件")
+            ?: throw IOException("Cannot create file")
         try {
             resolver.openOutputStream(uri)?.use { output ->
                 FileInputStream(session.tempFile).use { input ->
                     copyExactly(input, output, session.totalSize)
                 }
-            } ?: throw IOException("无法打开目标文件")
+            } ?: throw IOException("Cannot open file")
 
             resolver.update(
                 uri,
@@ -526,9 +526,9 @@ class SenderServer(private val context: Context) {
             .getExternalFilesDir(null)
             ?.resolve(session.destination)
             ?.resolve(session.path.directory)
-            ?: throw IOException("无法访问 Download 目录")
+            ?: throw IOException("Cannot access Download")
         if (!directory.exists() && !directory.mkdirs()) {
-            throw IOException("无法创建目标目录")
+            throw IOException("Cannot create folder")
         }
         val target = File(directory, session.path.fileName)
         FileInputStream(session.tempFile).use { input ->
@@ -543,7 +543,7 @@ class SenderServer(private val context: Context) {
         var remaining = length
         while (remaining > 0L) {
             val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-            if (read < 0) throw IOException("上传中断")
+            if (read < 0) throw IOException("Upload interrupted")
             if (read == 0) continue
             output.write(buffer, 0, read)
             remaining -= read
@@ -556,7 +556,7 @@ class SenderServer(private val context: Context) {
         var remaining = length
         while (remaining > 0L) {
             val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-            if (read < 0) throw IOException("上传中断")
+            if (read < 0) throw IOException("Upload interrupted")
             if (read == 0) continue
             remaining -= read
         }
@@ -586,7 +586,7 @@ class SenderServer(private val context: Context) {
         }
 
         if (bytes.size() >= MAX_HEADER_BYTES) {
-            throw IOException("请求头过大")
+            throw IOException("Headers too large")
         }
 
         val lines = String(bytes.toByteArray(), StandardCharsets.ISO_8859_1)
@@ -722,14 +722,14 @@ class SenderServer(private val context: Context) {
 
             val rawSegments = requested.split('/')
             if (rawSegments.any { it == ".." }) {
-                throw IllegalArgumentException("保存目录不能包含 ..")
+                throw IllegalArgumentException("Destination cannot contain ..")
             }
             val segments = rawSegments
                 .filter { it.isNotBlank() && it != "." }
                 .map { sanitizePathSegment(it) }
                 .filter { it.isNotBlank() }
             if (segments.firstOrNull()?.equals("Android", ignoreCase = true) == true) {
-                throw IllegalArgumentException("不能写入 Android 受保护目录")
+                throw IllegalArgumentException("Cannot write to protected Android folders")
             }
             return segments.joinToString("/")
                 .take(MAX_DIRECTORY_LENGTH)

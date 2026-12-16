@@ -1,54 +1,53 @@
-# InkBoard UI 规范
+# InkBoard UI guidelines
 
-这份规范是 InkBoard 的视觉与交互基线。它服务于一块长期显示的 Android 墨水屏：画面要像一张安静的编辑版面，信息有明确层级，触控后不会留下大面积状态残影。
+These guidelines define InkBoard’s visual and interaction standards for an Android e-ink screen that stays visible for long periods. Aim for a quiet editorial layout with a clear hierarchy and minimal ghosting after taps.
 
-## 核心气质
+## Core principles
 
-- 黑白、高对比、克制。界面使用纸张、黑墨、深灰线条和极少量浅灰块，不使用渐变、阴影、模糊和半透明浮层。
-- 杂志式构图。每个页面只有一个明确标题、一个上下文标识和一组主操作；留白负责分组，不用说明性废话填满空间。
-- 静态优先。页面不依赖连续动画、自动轮播、滚动列表或拖拽反馈；状态变化应通过一次清晰的局部刷新完成。
-- 触控友好。文字链接也必须有足够的点击热区；返回按钮、翻页按钮和主要操作不做成难以命中的小图标。
+- Keep the design restrained, monochrome and high contrast. Use paper white, black ink, dark gray rules and very few light gray areas. Avoid gradients, shadows, blur and translucent overlays.
+- Use a magazine-style layout. Give each page one clear title, one context label and one group of primary actions. Group content with white space and keep explanations brief.
+- Favor static pages. Avoid continuous animation, automatic carousels, scrolling lists and drag feedback. Show state changes with a single clear local update.
+- Make controls easy to tap. Give even text links generous touch targets. Keep Back, page controls and primary actions large enough to hit reliably.
 
-## 版式
+## Layout
 
-- 横屏是主版式，页面左右留白使用约 `44dp`；竖屏使用约 `22dp`。
-- 页面顶部为统一页眉：左侧品牌或返回，中央/左侧为页面标题，右侧为短标签或动作。
-- 主页顶部导航保持单层：`SYSTEM EPD`、`SENDER`、`APPS`、`MENU`。高频入口放在主页，不藏进二级菜单。
-- 主页内容遵循“英雄内容 + 应用网格”：时间/主句占据视觉中心，下方是固定的 4 × 2 应用区域。
-- 分割线只用于真正的结构边界，必须与两侧内容共用同一条基线；不要为了装饰再套一层外框。
+- Landscape is the primary layout. Use about `44dp` of horizontal padding in landscape and `22dp` in portrait.
+- Use a consistent header with the brand or Back on the left, the page title in the center or on the left, and a short label or action on the right.
+- Keep Home navigation on one level with `SENDER`, `APPS` and `MENU`. Keep frequent actions directly accessible on Home.
+- Place the clock and motto at the visual center of Home, with a fixed 4 × 2 app grid below by default.
+- Use dividers only at structural boundaries. Align them with the content on both sides and avoid decorative outer frames.
 
-## 文字
+## Typography
 
-- 正文和操作文字使用接近黑色的实色，重要文字使用粗体或黑体；禁止用难以辨认的浅灰承载关键信息。
-- 英文短标签使用大写、适度字距；中文标题保持自然字距，不堆叠无意义的产品口号。
-- 一页只保留用户做决定所需的说明。状态文字要直接说“服务已开启”“正在加载”“保存失败”，不要写抽象的产品宣言。
+- Use solid near-black text for body copy and actions. Emphasize important information in bold or heavy type. Avoid faint gray for essential information.
+- Use uppercase with moderate letter spacing for short English labels. Avoid empty slogans.
+- Include only the instructions needed to make a decision. Use direct status messages such as “Server running”, “Loading” and “Save failed”. Avoid abstract product statements.
 
-## 控件
+## Controls
 
-- 黑色块只表示主操作或当前明确选中项，不能把每次点击都变成大面积黑底刷新。
-- 普通选项使用纸色底 + 黑色细边框；选中或强调项使用黑底白字。不要用大面积浅灰填色，墨水屏上会显脏。
-- 不使用阴影、圆角卡片堆叠和 Material 弹窗。需要编辑时使用整页面板，离开后再应用可能触发系统刷新的设置。
-- 加载状态保留页面骨架和翻页控件，只替换状态文字；不要用空白页或旋转进度动画让控件消失。
+- Reserve solid black areas for primary actions and clear selections. Avoid repainting a large black area on every tap.
+- Give ordinary options a paper-colored background and a thin black border. Use white on black for selected or emphasized items. Large light gray fills look dirty on e-ink.
+- Avoid shadows, stacks of rounded cards and Material dialogs. Use full-page editors and apply settings that may trigger a system refresh when the user leaves.
+- Keep the page structure and pagination controls visible during loading. Change only the status text. Avoid blank screens and animated spinners that hide controls.
 
-## 墨水屏行为
+## E-ink behavior
 
-- 应用抽屉和图标选择使用手动翻页，不使用连续滚动。
-- 全刷只能由明确的“全刷”操作或系统策略触发；普通导航不主动制造全屏刷新。
-- 点击后不做涟漪、缩放和过渡动画。静态页面的黑白变化越少，残影越可控。
-- 需要展示错误时使用页面内高对比文字，不使用黑底 Toast；错误信息应留在当前上下文中，便于判断下一步。
+- Use manual page turns in the app drawer and icon picker. Avoid continuous scrolling.
+- Leave full refreshes to system policy. Ordinary navigation should never request a full-screen refresh.
+- Avoid ripples, scaling and transitions after taps. Limiting black-and-white changes on static pages helps control ghosting.
+- Show errors as high-contrast text on the current page. Avoid black Toast messages. Keep the error in context so users can decide what to do next.
 
 ## SENDER
 
-SENDER 是主页一级入口，不放在 `MENU` 里。进入后启动临时 HTTP 服务，返回 InkBoard 时关闭服务，不使用常驻 Service。
+SENDER is a top-level Home action outside `MENU`. Opening it starts a temporary HTTP server. Returning to InkBoard stops the server. No persistent Service runs.
 
-- 平板页只展示三件事：服务标题、连接模块、如何结束服务；连接模块把浏览器地址、端口、状态和二维码放在同一个黑白块面中。二维码不使用额外边框，保留纯黑白模块和足够的静区，避免在墨水屏上形成孤立的装饰框。
-- 电脑网页先选择平板的目标保存目录，默认是 `Download/InkBoard`，也可以选择已发现的公共目录或输入一个自定义相对目录；目录穿越和 `Android` 受保护目录由服务端拒绝。
-- 网页同时支持“选择文件”和“选择文件夹”。选择文件夹时使用浏览器的目录选择能力，并将 `webkitRelativePath` 作为目标目录下的相对目录传给平板。
-- 文件按固定大小分片上传；当前默认分片为 `8 MB`，单片失败自动重试。平板端只在临时目录随机写入分片，全部分片完成后才发布到 `Download/InkBoard`，避免半个大文件出现在用户目录。
-- 目录结构只允许在目标目录下创建，服务端清理路径分隔符、控制字符和 `..`，防止目录穿越。
-- 网页上的进度用单行文字表达，不使用持续动画；上传完成后提醒用户返回平板关闭服务。
+- Show only the service title, connection panel and instructions for stopping the service on the reader. Group the browser URL, port, status and QR code in one monochrome panel. Give the QR code pure black-and-white modules and a generous quiet zone without an extra decorative border.
+- On the desktop web page, choose a destination on the reader first. The default is `Download/InkBoard`. Users can also select a detected public directory or enter a custom relative path. The server rejects directory traversal and protected `Android` directories.
+- The page supports both “Choose files” and “Choose folder”. Folder selection uses the browser’s directory picker and sends `webkitRelativePath` to the reader as a path relative to the destination.
+- Upload files in fixed-size chunks. The current default is `8 MB`, with automatic retries for failed chunks. The reader writes chunks at their respective offsets in temporary storage and publishes the file to `Download/InkBoard` by default only after all chunks arrive. This keeps incomplete large files out of user directories.
+- Create directories only under the destination. The server sanitizes path separators, control characters and `..` to prevent traversal.
+- Show progress as a single line of text without continuous animation. After upload, remind users to return to the reader and stop the service.
 
-## 命名
+## Naming
 
-- 系统级刷新策略统一叫 `SYSTEM EPD`，避免使用用户无法理解的 `DEFAULT` 作为主页入口。
-- 页面标题与入口一致，使用短的英文名加句点，例如 `SYSTEM EPD.`、`SENDER.`、`MENU.`、`APPS.`；说明文字使用中文解释实际作用。
+- Match page titles to their entry points. Use short English names followed by a period, such as `SENDER.`, `MENU.` and `APPS.`. Explain the actual function in English.

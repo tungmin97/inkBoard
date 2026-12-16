@@ -175,7 +175,7 @@ private fun ShortcutPanel(
     Column(modifier = modifier.fillMaxHeight()) {
         DrawerPanelHeading(
             kicker = "SHORTCUTS",
-            title = "快捷方式 · ${slots.size}"
+            title = "Shortcuts · ${slots.size}"
         )
         Spacer(Modifier.height(12.dp))
         Column(
@@ -239,7 +239,7 @@ private fun AppCatalogPanel(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxHeight()) {
-        DrawerPanelHeading(kicker = "APPLICATIONS", title = "应用")
+        DrawerPanelHeading(kicker = "APPLICATIONS", title = "Apps")
         Spacer(Modifier.height(16.dp))
         if (apps.isEmpty()) {
             Box(
@@ -249,7 +249,7 @@ private fun AppCatalogPanel(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (availableCount == 0) "没有可添加的应用" else "此页没有应用",
+                    text = if (availableCount == 0) "No apps to add" else "No apps on this page",
                     color = InkDark,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
@@ -373,7 +373,7 @@ private fun ShortcutSlotTile(
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = app?.label ?: "添加",
+            text = app?.label ?: "Add",
             color = foreground,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
@@ -403,7 +403,7 @@ private fun ShortcutActionBar(
     ) {
         if (app == null) {
             Text(
-                text = "从右侧应用点 + 加入此位置",
+                text = "Tap + beside an app to add it here",
                 color = InkDark,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -419,11 +419,11 @@ private fun ShortcutActionBar(
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(10.dp))
-            ShortcutActionButton(text = "重命名", onClick = onRenameSlot)
+            ShortcutActionButton(text = "Rename", onClick = onRenameSlot)
             Spacer(Modifier.width(6.dp))
-            ShortcutActionButton(text = "图标", onClick = onOpenIconPicker)
+            ShortcutActionButton(text = "Icon", onClick = onOpenIconPicker)
             Spacer(Modifier.width(6.dp))
-            ShortcutActionButton(text = "移除", onClick = onClearSlot)
+            ShortcutActionButton(text = "Remove", onClick = onClearSlot)
         }
     }
 }

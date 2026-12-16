@@ -29,38 +29,7 @@ enum class OrientationMode {
 
 object SystemControls {
 
-    private const val YITOA_SERVER_PACKAGE = "com.yitoa.rk.zyb.server"
-    private const val BROADCAST_SOURCE = "yitoa"
-
-    private const val ACTION_ADB_ENABLE = "yitoa.adb.enable"
     private val mainHandler = Handler(Looper.getMainLooper())
-
-    fun isAdbEnabled(context: Context): Boolean {
-        return try {
-            Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    fun setAdbEnabled(context: Context, enabled: Boolean): Boolean {
-        return try {
-            // Yitoa's privileged broadcast service owns this setting on the
-            // device.  Writing Settings.Global directly requires a signature
-            // permission and silently makes the control useless for a normal
-            // launcher APK.
-            context.sendBroadcast(
-                Intent(ACTION_ADB_ENABLE)
-                    .setPackage(YITOA_SERVER_PACKAGE)
-                    .putExtra("enable", enabled)
-                    .putExtra("source", BROADCAST_SOURCE)
-            )
-            true
-        } catch (_: Exception) {
-            showToast(context, "无法修改 ADB")
-            false
-        }
-    }
 
     fun getOrientationMode(context: Context): OrientationMode {
         return try {
@@ -102,7 +71,7 @@ object SystemControls {
             requestWriteSettings(context)
             false
         } catch (e: Exception) {
-            showToast(context, "设置方向失败")
+            showToast(context, "Could not set rotation")
             false
         }
     }
@@ -113,7 +82,7 @@ object SystemControls {
                 Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         } catch (_: Exception) {
-            showToast(context, "无法打开系统设置")
+            showToast(context, "Cannot open settings")
         }
     }
 
@@ -142,7 +111,7 @@ object SystemControls {
             .toList()
 
         if (candidates.isEmpty()) {
-            showToast(context, "没有可清理的第三方应用")
+            showToast(context, "No third-party apps to clear")
             return 0
         }
 
@@ -152,7 +121,7 @@ object SystemControls {
 
         // killBackgroundProcesses is asynchronous and process visibility is
         // limited; report the request, not a guessed "still running" count.
-        showToast(context, "已请求清理 ${candidates.size} 个第三方应用后台")
+        showToast(context, "Requested cleanup of ${candidates.size} apps")
         return candidates.size
     }
 
@@ -169,7 +138,7 @@ object SystemControls {
                 policyManager.lockNow()
                 true
             }.getOrElse {
-                showToast(context, "无法锁屏")
+                showToast(context, "Cannot lock screen")
                 false
             }
         }
@@ -180,14 +149,14 @@ object SystemControls {
                     .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
                     .putExtra(
                         DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                        "InkBoard 仅使用此权限实现锁屏快捷方式。"
+                        "InkBoard uses this permission only to lock the screen."
                     )
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
-            showToast(context, "首次使用请允许 InkBoard 的锁屏权限")
+            showToast(context, "Allow InkBoard to lock the screen")
             false
         } catch (_: Exception) {
-            showToast(context, "无法打开锁屏权限")
+            showToast(context, "Cannot open lock permission settings")
             false
         }
     }
@@ -231,9 +200,9 @@ object SystemControls {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(intent)
-            showToast(context, "请允许 InkBoard 修改系统设置")
+            showToast(context, "Allow InkBoard to modify system settings")
         } catch (_: Exception) {
-            showToast(context, "无法修改屏幕方向")
+            showToast(context, "Cannot change orientation")
         }
     }
 

@@ -71,14 +71,14 @@ internal fun ControlPage(
                 ) {
                     ControlDomain(
                         kicker = "HOME",
-                        title = "桌面",
+                        title = "Home",
                         modifier = Modifier
                             .weight(1.35f)
                             .fillMaxHeight()
                     ) {
                         ControlActionTile(
-                            title = "桌面文字",
-                            detail = "修改主屏的一句话",
+                            title = "Motto",
+                            detail = "Edit home text",
                             onClick = onOpenMotto,
                             modifier = Modifier
                                 .weight(1f)
@@ -86,8 +86,8 @@ internal fun ControlPage(
                         )
                         Spacer(Modifier.height(6.dp))
                         ControlActionTile(
-                            title = "快捷方式",
-                            detail = "编辑桌面 ${state.homeSlotCount} 个钉位",
+                            title = "Shortcuts",
+                            detail = "Edit ${state.homeSlotCount} slots",
                             onClick = onOpenApps,
                             modifier = Modifier
                                 .weight(1f)
@@ -105,24 +105,13 @@ internal fun ControlPage(
                     VerticalRuleLocal()
                     ControlDomain(
                         kicker = "SYSTEM",
-                        title = "系统",
+                        title = "System",
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
                     ) {
                         ControlActionTile(
-                            title = "USB 调试",
-                            detail = "ADB",
-                            value = if (state.adbEnabled) "开启" else "关闭",
-                            emphasized = state.adbEnabled,
-                            onClick = actions.onToggleAdb,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        ControlActionTile(
-                            title = "系统设置",
+                            title = "Settings",
                             detail = "Android",
                             onClick = actions.onOpenSystemSettings,
                             modifier = Modifier
@@ -135,7 +124,7 @@ internal fun ControlPage(
                 Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     ControlDomain(
                         kicker = "HOME",
-                        title = "桌面",
+                        title = "Home",
                         compact = true,
                         modifier = Modifier.weight(1.35f)
                     ) {
@@ -146,8 +135,8 @@ internal fun ControlPage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ControlActionTile(
-                                title = "桌面文字",
-                                detail = "主屏的一句话",
+                                title = "Motto",
+                                detail = "Edit home text",
                                 onClick = onOpenMotto,
                                 modifier = Modifier
                                     .weight(1f)
@@ -155,8 +144,8 @@ internal fun ControlPage(
                             )
                             Spacer(Modifier.width(6.dp))
                             ControlActionTile(
-                                title = "快捷方式",
-                                detail = "${state.homeSlotCount} 个位置",
+                                title = "Shortcuts",
+                                detail = "${state.homeSlotCount} slots",
                                 onClick = onOpenApps,
                                 modifier = Modifier
                                     .weight(1f)
@@ -175,7 +164,7 @@ internal fun ControlPage(
                     Spacer(Modifier.height(8.dp))
                     ControlDomain(
                         kicker = "SYSTEM",
-                        title = "系统",
+                        title = "System",
                         compact = true,
                         modifier = Modifier.weight(1f)
                     ) {
@@ -186,18 +175,7 @@ internal fun ControlPage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ControlActionTile(
-                                title = "USB 调试",
-                                detail = "ADB",
-                                value = if (state.adbEnabled) "开启" else "关闭",
-                                emphasized = state.adbEnabled,
-                                onClick = actions.onToggleAdb,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            ControlActionTile(
-                                title = "系统设置",
+                                title = "Settings",
                                 detail = "Android",
                                 onClick = actions.onOpenSystemSettings,
                                 modifier = Modifier
@@ -228,14 +206,14 @@ private fun HomeDensityChooser(
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Text(
-            text = "桌面密度",
+            text = "Home layout",
             color = InkBlack,
             fontSize = 16.sp,
             fontWeight = FontWeight.Black
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "快捷方式数量 · 英雄区会随密度自动缩放",
+            text = "More shortcuts leave less room for the clock",
             color = InkDark,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold
@@ -296,7 +274,7 @@ private fun CompactOrientationRail(
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = "屏幕旋转",
+                    text = "Rotation",
                     color = InkBlack,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Black,
@@ -406,7 +384,7 @@ private fun rotationLabel(mode: OrientationMode): String = when (mode) {
 
 private fun orientationName(mode: OrientationMode): String = when (mode) {
     OrientationMode.PORTRAIT,
-    OrientationMode.PORTRAIT_REVERSE -> "竖屏"
+    OrientationMode.PORTRAIT_REVERSE -> "Portrait"
     OrientationMode.LANDSCAPE,
-    OrientationMode.LANDSCAPE_REVERSE -> "横屏"
+    OrientationMode.LANDSCAPE_REVERSE -> "Landscape"
 }

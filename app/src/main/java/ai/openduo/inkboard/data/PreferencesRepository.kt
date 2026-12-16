@@ -3,13 +3,10 @@ package ai.openduo.inkboard.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -41,8 +38,9 @@ class PreferencesRepository(private val context: Context) {
         const val SLOT_COUNT = DEFAULT_SLOT_COUNT
 
         /** Reading-themed default — two clauses for lead/trail type scale. */
-        const val DEFAULT_MOTTO = "书读百遍，其义自见。一页有声，世界便慢。"
+        const val DEFAULT_MOTTO = "One page at a time."
         private val LEGACY_DEFAULT_MOTTOS = setOf(
+            "书读百遍，其义自见。一页有声，世界便慢。",
             "安静的，保持清醒。",
             "读完一页，再走一步。",
             "书读百遍，其义自见 · 一页有声，世界便慢",
@@ -52,10 +50,6 @@ class PreferencesRepository(private val context: Context) {
         private val SLOT_SCHEMA = stringPreferencesKey("slot_schema")
         private val MOTTO = stringPreferencesKey("motto")
         private val HOME_SLOT_COUNT = intPreferencesKey("home_slot_count")
-        private val SYSTEM_EPD_PACKAGES = stringSetPreferencesKey("epd_system_packages")
-        private val EPD_CUSTOM_PROBED = booleanPreferencesKey("epd_custom_probed")
-        private val EPD_CUSTOM_SUPPORTED = booleanPreferencesKey("epd_custom_supported")
-        private val EPD_CUSTOM_PROBE_VERSION = intPreferencesKey("epd_custom_probe_version")
 
         fun slotKey(index: Int) = stringPreferencesKey("slot_$index")
         fun slotIconKey(index: Int) = stringPreferencesKey("slot_icon_$index")
@@ -68,37 +62,6 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    /**
-     * Return the cached EPD-customization flag. [probe] runs only when this
-     * install has never been probed, or when [EpdCapability.PROBE_VERSION]
-     * advanced (detection rules changed). Later starts just read DataStore.
-     */
-    suspend fun getOrProbeEpdCustomization(probe: () -> Boolean): Boolean {
-        val current = context.dataStore.data.first()
-        val cachedVersion = current[EPD_CUSTOM_PROBE_VERSION] ?: 0
-        if (current[EPD_CUSTOM_PROBED] == true &&
-            cachedVersion == EpdCapability.PROBE_VERSION
-        ) {
-            return current[EPD_CUSTOM_SUPPORTED] == true
-        }
-        val supported = probe()
-        context.dataStore.edit { prefs ->
-            prefs[EPD_CUSTOM_PROBED] = true
-            prefs[EPD_CUSTOM_SUPPORTED] = supported
-            prefs[EPD_CUSTOM_PROBE_VERSION] = EpdCapability.PROBE_VERSION
-        }
-        return supported
-    }
-
-    /** Cached value only; null if this install has never been probed. */
-    suspend fun cachedEpdCustomization(): Boolean? {
-        val current = context.dataStore.data.first()
-        if (current[EPD_CUSTOM_PROBED] != true) return null
-        if ((current[EPD_CUSTOM_PROBE_VERSION] ?: 0) != EpdCapability.PROBE_VERSION) return null
-        return current[EPD_CUSTOM_SUPPORTED] == true
-    }
-
-    /** Visible home shortcut count (8 / 12 / 16 / 24). Default 8. */
     val homeSlotCount: Flow<Int> = context.dataStore.data.map { prefs ->
         normalizeSlotCount(prefs[HOME_SLOT_COUNT])
     }
@@ -181,26 +144,6 @@ class PreferencesRepository(private val context: Context) {
             } else {
                 prefs[MOTTO] = motto
             }
-        }
-    }
-
-    /** Packages whose refresh strategy follows InkBoard's global baseline. */
-    suspend fun getSystemEpdPackages(): Set<String> =
-        context.dataStore.data.first()[SYSTEM_EPD_PACKAGES].orEmpty()
-
-    suspend fun addSystemEpdPackages(packages: Set<String>): Set<String> {
-        if (packages.isEmpty()) return getSystemEpdPackages()
-        val result = context.dataStore.edit { prefs ->
-            prefs[SYSTEM_EPD_PACKAGES] = (prefs[SYSTEM_EPD_PACKAGES].orEmpty() + packages)
-        }
-        return result[SYSTEM_EPD_PACKAGES].orEmpty()
-    }
-
-    suspend fun setSystemEpdPackage(packageName: String, followsSystem: Boolean) {
-        context.dataStore.edit { prefs ->
-            val packages = prefs[SYSTEM_EPD_PACKAGES].orEmpty().toMutableSet()
-            if (followsSystem) packages += packageName else packages -= packageName
-            prefs[SYSTEM_EPD_PACKAGES] = packages
         }
     }
 
