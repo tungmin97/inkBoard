@@ -13,7 +13,6 @@ Most launchers are designed for LCD and OLED screens. Scrolling, animation and g
 | **Package** | `ai.openduo.inkboard` |
 | **Download** | Signed APK from [GitHub Releases](https://github.com/tungmin97/inkBoard/releases) |
 
-> The **iReader Ocean 4 Turbo** is the primary development target. See the [device log](docs/OCEAN_4_TURBO.md) for pending hardware checks. Screenshots below show an earlier build.
 
 ![InkBoard home screen](docs/images/01-home.png)
 
